@@ -1403,17 +1403,26 @@ tbody tr:hover td,
   html body.solo-user .inventory-card #tabla td:nth-child(1) { grid-column: 1 / -1 !important; order: 1; }
   html body.solo-user .inventory-card #tabla td:nth-child(2) { width: auto !important; min-width: 0 !important; order: 2; }
   html body.solo-user .inventory-card #tabla td:nth-child(4) { order: 3; }
-  html body.solo-user .inventory-card #tabla td:nth-child(6) { order: 4; }
-  html body.solo-user .inventory-card #tabla td:nth-child(7) { order: 5; }
-  html body.solo-user .inventory-card #tabla td:nth-child(8) { order: 6; }
+  html body.solo-user .inventory-card #tabla td:nth-child(5) { order: 4; }
+  html body.solo-user .inventory-card #tabla td:nth-child(6) { order: 5; }
+  html body.solo-user .inventory-card #tabla td:nth-child(7) { order: 6; }
+  html body.solo-user .inventory-card #tabla td:nth-child(8) { order: 7; }
   html body.solo-user .inventory-card #tabla td:nth-child(2)::before { content: "Stock" !important; margin-right: 7px; color: var(--md-muted); font-weight: 400; }
   html body.solo-user .inventory-card #tabla td:nth-child(4)::before { content: "Reservado" !important; margin-right: 7px; color: var(--md-muted); font-weight: 400; }
+  html body.solo-user .inventory-card #tabla td:nth-child(5)::before { content: "Vendidos" !important; margin-right: 7px; color: var(--md-muted); font-weight: 400; }
   html body.solo-user .inventory-card #tabla td:nth-child(6)::before { content: "Precio de Yoel" !important; margin-right: 7px; color: var(--md-muted); font-weight: 400; }
   html body.solo-user .inventory-card #tabla td:nth-child(7)::before { content: "Tu precio" !important; margin-right: 7px; color: var(--md-muted); font-weight: 400; }
   html body.solo-user .inventory-card #tabla td:nth-child(3),
-  html body.solo-user .inventory-card #tabla td:nth-child(5),
   html body.solo-user .inventory-card #tabla td:nth-child(9),
   html body.solo-user .inventory-card #tabla td:nth-child(10) { display: none !important; }
+  html body.solo-user .inventory-card #tabla td:nth-child(5) {
+    min-height: 40px !important;
+    align-items: center !important;
+    border: 1px solid var(--md-outline-soft) !important;
+    border-radius: 9px !important;
+    background: var(--md-success-container) !important;
+    font-weight: 700 !important;
+  }
   html body.solo-user .inventory-card #tabla td:nth-child(6),
   html body.solo-user .inventory-card #tabla td:nth-child(7) {
     min-height: 48px !important;

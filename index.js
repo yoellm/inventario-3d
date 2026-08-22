@@ -787,6 +787,51 @@ window.abrirNuevoProducto = () => {
   abrirEditorProducto();
 };
 
+function normalizarImporteBorrador(valor) {
+  const importe = Number.parseFloat(String(valor ?? '').replace(',', '.'));
+  return Number.isFinite(importe) && importe >= 0
+    ? Math.round(importe * 100) / 100
+    : 0;
+}
+
+function leerBorradorCoste3D() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('nuevoProducto') !== 'coste3d') return null;
+
+  return {
+    nombre: String(params.get('nombre') || '').trim().slice(0, 100),
+    yoel: normalizarImporteBorrador(params.get('yoel')),
+    laura: normalizarImporteBorrador(params.get('laura'))
+  };
+}
+
+function limpiarParametrosBorradorCoste3D() {
+  const url = new URL(window.location.href);
+  ['nuevoProducto', 'nombre', 'yoel', 'laura'].forEach(parametro => {
+    url.searchParams.delete(parametro);
+  });
+  window.history.replaceState({}, '', url.toString());
+}
+
+function abrirBorradorCoste3D() {
+  const borrador = leerBorradorCoste3D();
+  if (!borrador || userRole !== 'admin') return false;
+
+  limpiarFormulario(false);
+  document.getElementById('nombre').value = borrador.nombre;
+  document.getElementById('stock').value = '0';
+  document.getElementById('proximo').value = '0';
+  document.getElementById('yoel').value = borrador.yoel.toFixed(2);
+  document.getElementById('laura').value = borrador.laura.toFixed(2);
+  document.getElementById('porEncargo').checked = false;
+  document.getElementById('productFormTitle').textContent = 'Nuevo producto desde Coste3D';
+  document.getElementById('productFormSubtitle').textContent = 'Revisa los datos, añade una fotografía si quieres y confirma para crear el producto.';
+  document.getElementById('guardarBtn').textContent = 'Confirmar y crear producto';
+  limpiarParametrosBorradorCoste3D();
+  abrirEditorProducto();
+  return true;
+}
+
 window.showToast = (message, type = 'info', duration = 2400) => {
   const container = document.getElementById('toastContainer');
   if (!container) return;
@@ -1906,8 +1951,9 @@ function loadData() {
   onValue(productosRef, async (snap) => {
     productos = snap.val() || {};
 
+    const borradorCoste3DAbierto = abrirBorradorCoste3D();
     const editFromUrl = getQueryParam('editId');
-    if (editFromUrl && userRole === 'admin' && productos[editFromUrl]) {
+    if (!borradorCoste3DAbierto && editFromUrl && userRole === 'admin' && productos[editFromUrl]) {
       editar(editFromUrl);
       const url = new URL(window.location.href);
       url.searchParams.delete('editId');
