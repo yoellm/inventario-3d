@@ -25,6 +25,22 @@
         }
       }
     },
+    "estadisticasVendedora": {
+      "djsubixj@gmail,com": {
+        ".read": "(auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')) || (auth != null && auth.token.email == 'djsubixj@gmail.com')",
+        "$id": {
+          ".write": "(auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')) || ((auth != null && auth.token.email == 'djsubixj@gmail.com') && !data.exists())",
+          ".validate": "newData.hasChildren(['timestamp','unidades','parte']) && newData.child('timestamp').isNumber() && newData.child('unidades').isNumber() && newData.child('parte').isNumber()"
+        }
+      },
+      "xiomaralamasmala@gmail,com": {
+        ".read": "(auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')) || (auth != null && auth.token.email == 'xiomaralamasmala@gmail.com')",
+        "$id": {
+          ".write": "(auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')) || ((auth != null && auth.token.email == 'xiomaralamasmala@gmail.com') && !data.exists())",
+          ".validate": "newData.hasChildren(['timestamp','unidades','parte']) && newData.child('timestamp').isNumber() && newData.child('unidades').isNumber() && newData.child('parte').isNumber()"
+        }
+      }
+    },
     "logs": {
       ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
       ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",

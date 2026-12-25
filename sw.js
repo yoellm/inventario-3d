@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'mundo-azul-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v45`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v46`;
 const APP_SHELL = [
   './',
   './index.html',

@@ -489,11 +489,21 @@ canvas{width:100% !important;max-height:390px !important}
 <div class="page-intro-copy">
   <span class="page-eyebrow">ANÁLISIS</span>
   <h1>Estadísticas</h1>
-  <p>Compara ventas, stock y resultados para conocer la evolución del negocio.</p>
+  <p>Tu parte de Inventario y Mis ventas después del reparto. Consulta el beneficio tras gastos en <a href="gastos.html">Finanzas</a>.</p>
 </div>
 <div id="status" class="admin">Cargando...</div>
 </div>
 
+<div class="grid-top">
+  <div class="kpi green"><div class="label">Para ti · antes de gastos</div><div class="value" id="kpiyoel">€0.00</div></div>
+  <div class="kpi blue"><div class="label">Total cobrado</div><div class="value" id="kpiLaura">€0.00</div></div>
+  <div class="kpi yellow"><div class="label">Ganancia vendedora</div><div class="value" id="kpiDiferencia">€0.00</div></div>
+  <div class="kpi cyan"><div class="label">Unidades vendidas</div><div class="value" id="kpiVendidos">0</div></div>
+  <div class="kpi purple"><div class="label">Reservados</div><div class="value" id="kpiReservados">0</div></div>
+  <div class="kpi red"><div class="label">Productos agotados</div><div class="value" id="kpiAgotados">0</div></div>
+  <div class="kpi orange"><div class="label">Stock bajo</div><div class="value" id="kpiStockBajo">0</div></div>
+  <div class="kpi gray"><div class="label">Stock actual total</div><div class="value" id="kpiStockActual">0</div></div>
+</div>
 <div class="card analytics-filter-card">
   <div class="toolbar">
     <div class="field">
@@ -530,11 +540,11 @@ canvas{width:100% !important;max-height:390px !important}
       </select>
     </div>
     <div class="field">
-      <label for="logFechaDesde">Logs desde</label>
+      <label for="logFechaDesde">Desde</label>
       <input type="date" id="logFechaDesde" onchange="renderTodo()">
     </div>
     <div class="field">
-      <label for="logFechaHasta">Logs hasta</label>
+      <label for="logFechaHasta">Hasta</label>
       <input type="date" id="logFechaHasta" onchange="renderTodo()">
     </div>
     <div class="field">
@@ -566,16 +576,7 @@ canvas{width:100% !important;max-height:390px !important}
   <div id="productoDestacadoWrap"></div>
 </div>
 
-<div class="grid-top">
-  <div class="kpi green"><div class="label">Para Yoel</div><div class="value" id="kpiyoel">€0.00</div></div>
-  <div class="kpi blue"><div class="label">Total cobrado</div><div class="value" id="kpiLaura">€0.00</div></div>
-  <div class="kpi yellow"><div class="label">Ganancia vendedora</div><div class="value" id="kpiDiferencia">€0.00</div></div>
-  <div class="kpi cyan"><div class="label">Unidades vendidas</div><div class="value" id="kpiVendidos">0</div></div>
-  <div class="kpi purple"><div class="label">Reservados</div><div class="value" id="kpiReservados">0</div></div>
-  <div class="kpi red"><div class="label">Productos agotados</div><div class="value" id="kpiAgotados">0</div></div>
-  <div class="kpi orange"><div class="label">Stock bajo</div><div class="value" id="kpiStockBajo">0</div></div>
-  <div class="kpi gray"><div class="label">Stock actual total</div><div class="value" id="kpiStockActual">0</div></div>
-</div>
+
 
 <div class="section-grid">
   <div>
@@ -627,7 +628,7 @@ canvas{width:100% !important;max-height:390px !important}
     </div>
 
     <div class="card">
-      <h2>Ingresos por día</h2>
+      <h2>Tu parte por día</h2>
       <div class="chart-wrap">
         <canvas id="chartIngresosPorDia"></canvas>
       </div>
@@ -642,7 +643,7 @@ canvas{width:100% !important;max-height:390px !important}
     </div>
 
     <div class="card">
-      <h2>Ganancia vendedora por mes</h2>
+      <h2>Tu parte por mes</h2>
       <div class="chart-wrap">
         <canvas id="chartBeneficioMeses"></canvas>
       </div>
@@ -692,11 +693,11 @@ canvas{width:100% !important;max-height:390px !important}
     </div>
 
     <div class="card">
-      <h2>Ranking de meses</h2>
+      <h2>Mejores meses para ti</h2>
       <div class="tabla-container">
         <table class="mini-table">
           <thead>
-            <tr><th>#</th><th>Mes</th><th>Cobrado</th><th>Para Yoel</th><th>Ganancia</th><th>Ventas</th></tr>
+            <tr><th>#</th><th>Mes</th><th>Cobrado</th><th>Para Yoel</th><th>Vendedora</th><th>Ventas</th></tr>
           </thead>
           <tbody id="tablaRankingMeses"></tbody>
         </table>

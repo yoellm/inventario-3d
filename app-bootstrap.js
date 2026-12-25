@@ -8,7 +8,7 @@
     'logs.html',
     'gastos.html'
   ]);
-  const USER_PAGES = new Set(['stock.html', 'novedades.html']);
+  const USER_PAGES = new Set(['stock.html', 'novedades.html', 'estadisticas.html']);
 
   function loadFirebase() {
     if (!firebasePromise) {

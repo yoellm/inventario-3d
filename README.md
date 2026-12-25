@@ -77,3 +77,6 @@ La web funciona como PWA cuando está publicada mediante HTTPS. En Android apare
 La interfaz básica puede abrirse sin conexión, pero las ventas, reservas y cambios de stock requieren internet para confirmarse en Firebase.
 
 El resultado financiero mostrado es orientativo y anterior a impuestos. Las ventas se calculan a partir del historial disponible; por ello no conviene borrar los movimientos.
+
+### Estadísticas
+El administrador ve su parte antes de gastos, con las ventas de inventario y de mercados, descontando las correcciones en la fecha del movimiento. El resumen económico incluye encargos y productos retirados. Las cuentas de venta ven solo sus unidades y su parte por mes. Las ventas de Inventario se atribuyen a la cuenta que registra el movimiento. Al abrir el panel de administración de estadísticas se incorporan las operaciones antiguas que conservan ambos importes y la cuenta de venta. Los mercados sin vendedora identificada no se atribuyen a ninguna cuenta.

@@ -731,6 +731,19 @@ window.guardarLog = async (tipo, productoId, productoNombre, cantidad, usuario, 
     ...extras
   };
 
+  if (USER_EMAILS.includes(usuario) && ['venta','venta-desde-reserva','eliminacion-venta'].includes(tipo)) {
+    const id = push(logsRef).key;
+    const signo = tipo === 'eliminacion-venta' ? -1 : 1;
+    await update(ref(db), {
+      ['logs/' + id]: logData,
+      ['estadisticasVendedora/' + usuario.replaceAll('.', ',') + '/' + id]: {
+        timestamp: logData.timestamp,
+        unidades: signo * Math.abs(logData.cantidad),
+        parte: signo * Math.round((logData.totalLaura - logData.totalyoel) * 100) / 100
+      }
+    });
+    return;
+  }
   await push(logsRef, logData);
 };
 

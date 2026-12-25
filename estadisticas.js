@@ -3,7 +3,7 @@ const [firebaseApp, firebaseDatabase, firebaseAuth] = await window.INVENTARIO_BO
 const { initializeApp } = firebaseApp;
 const { getDatabase, ref, onValue } = firebaseDatabase;
 const { getAuth, onAuthStateChanged } = firebaseAuth;
-const { firebaseConfig, ADMIN_EMAILS } = window.INVENTARIO_CONFIG;
+const { firebaseConfig, ADMIN_EMAILS, USER_EMAILS } = window.INVENTARIO_CONFIG;
 
 if (window.Chart) {
   Chart.defaults.color = '#49454f';
@@ -64,8 +64,80 @@ function irEditarProducto(id){
 }
 window.irEditarProducto = irEditarProducto;
 
+// Compartir únicamente fecha, unidades y comisión. No compartir clientes ni notas.
+async function completarHistorico(datos) {
+  const { get, update } = firebaseDatabase;
+  for (const email of USER_EMAILS) {
+    const entries = Object.entries(datos).filter(([, log]) => log.usuario === email &&
+      ['venta','venta-desde-reserva','eliminacion-venta'].includes(log.tipo) &&
+      log.timestamp && log.totalLaura != null && (log.totalyoel ?? log.totalBea) != null);
+    if (!entries.length) continue;
+    const target = ref(db, 'estadisticasVendedora/' + email.replaceAll('.', ','));
+    const existing = (await get(target)).val() || {};
+    const cambios = {};
+    for (const [id, log] of entries) {
+      if (existing[id]) continue;
+      const signo = log.tipo === 'eliminacion-venta' ? -1 : 1;
+      cambios[id] = {
+        timestamp: Number(log.timestamp),
+        unidades: signo * Math.abs(Number(log.cantidad || 0)),
+        parte: signo * Math.round((log.totalLaura - (log.totalyoel ?? log.totalBea)) * 100) / 100
+      };
+    }
+    if (Object.keys(cambios).length) await update(target, cambios);
+  }
+}
+
+function panelVendedora(user) {
+  document.body.classList.add('auth-nav-visible');
+  const nav = document.querySelector('nav');
+  nav.querySelectorAll('.nav-admin-only, [href="logs.html"], [href="gastos.html"]').forEach(el => el.remove());
+  const panel = document.createElement('main');
+  panel.className = 'card';
+  panel.innerHTML = `
+    <h1>Mis estadísticas</h1>
+    <p>Ventas y correcciones de Inventario registradas con tu cuenta. Tu parte es la diferencia entre el cobro y el importe para Yoel.</p>
+    <label>Mes <input type="month" id="mesVendedora"></label>
+    <div class="grid-top">
+      <div class="kpi green"><div class="label">Tu parte del mes</div><div class="value" id="parteMes">…</div></div>
+      <div class="kpi cyan"><div class="label">Unidades vendidas</div><div class="value" id="unidadesMes">…</div></div>
+    </div>
+    <h2>Historial mensual</h2>
+    <div style="overflow:auto"><table style="min-width:0;width:100%"><thead><tr><th>Mes</th><th>Unidades</th><th>Tu parte</th></tr></thead><tbody></tbody></table></div>
+    <p role="status">Cargando…</p>`;
+  document.body.replaceChildren(document.querySelector('header'), nav, panel);
+  const input = panel.querySelector('input');
+  input.value = ymd(new Date()).slice(0,7);
+  const status = panel.querySelector('[role=status]');
+  onValue(ref(db, 'estadisticasVendedora/' + user.email.replaceAll('.', ',')), snap => {
+    const meses = new Map();
+    for (const item of Object.values(snap.val() || {})) {
+      const mes = getClaveMes(ymd(item.timestamp));
+      const total = meses.get(mes) || { unidades: 0, parte: 0 };
+      total.unidades += item.unidades;
+      total.parte += item.parte;
+      meses.set(mes, total);
+    }
+    input.onchange = () => {
+      const total = meses.get(input.value);
+      panel.querySelector('#parteMes').textContent = formatEuro(total?.parte);
+      panel.querySelector('#unidadesMes').textContent = total?.unidades || 0;
+    };
+    input.onchange();
+    const tbody = panel.querySelector('tbody');
+    tbody.replaceChildren();
+    for (const mes of [...meses.keys()].sort().reverse()) {
+      const total = meses.get(mes);
+      const row = tbody.insertRow();
+      for (const value of [nombreMesDesdeClave(mes), total.unidades, formatEuro(total.parte)]) row.insertCell().textContent = value;
+    }
+    status.textContent = meses.size ? 'Incluye operaciones liquidadas. No indica el saldo pendiente.' : 'Sin ventas registradas con tu cuenta.';
+  }, () => { status.textContent = 'No se pudieron cargar tus estadísticas.'; });
+}
+
 onAuthStateChanged(auth, (user) => {
   const status = document.getElementById('status');
+  if (user && USER_EMAILS.includes(user.email)) return panelVendedora(user);
   if (!user || !ADMIN_EMAILS.includes(user.email)) {
     document.body.classList.remove('auth-nav-visible');
     status.className = 'error';
@@ -99,6 +171,7 @@ function cargarDatos(){
 
   onValue(logsRef, snap => {
     logs = snap.val() || {};
+    completarHistorico(logs).catch(error => console.error("Histórico de vendedora", error));
     renderTodo();
   }, error => {
     const status = document.getElementById('status');
@@ -134,7 +207,7 @@ window.limpiarFiltros = () => {
 };
 
 function construirFilas(){
-  historialGlobal = calcularHistorialDesdeLogs();
+  historialGlobal = calcularHistorialDesdeLogs(document.getElementById('logFechaDesde').value, document.getElementById('logFechaHasta').value);
 
   return Object.entries(productos).map(([id, p]) => {
     const stock = Number(p.stock || 0);
@@ -149,90 +222,42 @@ function construirFilas(){
       stock,
       proximo,
       reservados,
-      vendidos: Math.max(0, Number(hist.vendidos || 0)),
-      yoelTotal: Math.max(0, Number(hist.yoelTotal || 0)),
-      lauraTotal: Math.max(0, Number(hist.lauraTotal || 0)),
+      vendidos: Number(hist.vendidos || 0),
+      yoelTotal: Number(hist.yoelTotal || 0),
+      lauraTotal: Number(hist.lauraTotal || 0),
       porcentaje: 0
     };
   });
 }
 
 function calcularHistorialDesdeLogs(desde = '', hasta = ''){
-  const entries = Object.entries(logs || {}).map(([key, log]) => ({ key, ...(log || {}) }));
-  entries.sort((a,b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
-
-  const porProducto = {};
-  const ventasPorDia = {};
-  const ingresosPorDia = {};
-  const lastKnownPrices = {};
-
-  for (const log of entries) {
-    if (!log || !log.tipo || !log.timestamp) continue;
-
-    const productoId = log.productoId || '';
-    const productoNombre = log.productoNombre || '';
+  const porProducto = Object.create(null);
+  const ventasPorDia = {}, ingresosPorDia = {}, cobrosPorDia = {};
+  for (const log of Object.values(logs)) {
+    if (!log?.timestamp || !['venta','venta-desde-reserva','venta-propia','eliminacion-venta','eliminacion-venta-propia'].includes(log.tipo)) continue;
     const fecha = ymd(log.timestamp);
-    const cantidad = Number(log.cantidad || 0);
+    if (!esFechaDentro(fecha, desde, hasta)) continue;
+    const id = log.productoId || '';
+    const p = productos[id] || {};
+    const directa = log.tipo.endsWith('-propia');
+    const signo = log.tipo.startsWith('eliminacion') ? -1 : 1;
+    const cantidad = Math.abs(Number(log.cantidad || 0));
     const detalles = String(log.detalles || '');
-
-    if (!porProducto[productoId]) {
-      porProducto[productoId] = {
-        nombre: productoNombre,
-        vendidos: 0,
-        yoelTotal: 0,
-        lauraTotal: 0
-      };
-    }
-
-    const yoelMatch = detalles.match(/yoel:?€?\s*([0-9]+(?:\.[0-9]+)?)/i);
-    const lauraMatch = detalles.match(/Laura:?€?\s*([0-9]+(?:\.[0-9]+)?)/i);
-
-    if (yoelMatch || lauraMatch) {
-      lastKnownPrices[productoId] = {
-        yoel: yoelMatch ? Number(yoelMatch[1]) : Number(lastKnownPrices[productoId]?.yoel || 0),
-        laura: lauraMatch ? Number(lauraMatch[1]) : Number(lastKnownPrices[productoId]?.laura || 0)
-      };
-    }
-
-    const dentroRango = esFechaDentro(fecha, desde, hasta);
-    if (!dentroRango) continue;
-
-    const productoActual = productos[productoId] || {};
-    const yoelUnit = Number(lastKnownPrices[productoId]?.yoel || productoActual.yoel || 0);
-    const lauraUnit = Number(lastKnownPrices[productoId]?.laura || productoActual.laura || 0);
-
-    let totalyoel = Number(log.totalyoel);
-    let totalLaura = Number(log.totalLaura);
-
-    if (!Number.isFinite(totalyoel)) totalyoel = yoelUnit * cantidad;
-    if (!Number.isFinite(totalLaura)) totalLaura = lauraUnit * cantidad;
-
-    if (log.tipo === 'venta' || log.tipo === 'venta-desde-reserva') {
-      porProducto[productoId].vendidos += cantidad;
-      porProducto[productoId].yoelTotal += totalyoel;
-      porProducto[productoId].lauraTotal += totalLaura;
-
-      ventasPorDia[fecha] = Number(ventasPorDia[fecha] || 0) + cantidad;
-      ingresosPorDia[fecha] = Number(ingresosPorDia[fecha] || 0) + totalLaura;
-    }
-
-    if (log.tipo === 'eliminacion-venta') {
-      porProducto[productoId].vendidos -= cantidad;
-      porProducto[productoId].yoelTotal -= totalyoel;
-      porProducto[productoId].lauraTotal -= totalLaura;
-
-      ventasPorDia[fecha] = Number(ventasPorDia[fecha] || 0) - cantidad;
-      ingresosPorDia[fecha] = Number(ingresosPorDia[fecha] || 0) - totalLaura;
-    }
+    const base = log.precioyoel ?? log.precioBea ?? detalles.match(/(?:yoel|Bea):?€?\s*([0-9.]+)/i)?.[1] ?? p.yoel ?? p.bea ?? 0;
+    const precio = log.precioLaura ?? detalles.match(/Laura:?€?\s*([0-9.]+)/i)?.[1] ?? p.laura ?? 0;
+    const propio = Number(directa
+      ? log.totalVentaPropia ?? log.totalyoel ?? log.totalLaura ?? (log.precioVentaPropia ?? base) * cantidad
+      : log.totalyoel ?? log.totalBea ?? base * cantidad);
+    const cobrado = Number(directa ? log.totalCobrado ?? propio : log.totalLaura ?? precio * cantidad);
+    const row = porProducto[id] ??= { vendidos: 0, yoelTotal: 0, lauraTotal: 0 };
+    row.vendidos += signo * cantidad;
+    row.yoelTotal += signo * propio;
+    row.lauraTotal += signo * cobrado;
+    ventasPorDia[fecha] = (ventasPorDia[fecha] || 0) + signo * cantidad;
+    ingresosPorDia[fecha] = (ingresosPorDia[fecha] || 0) + signo * propio;
+    cobrosPorDia[fecha] = (cobrosPorDia[fecha] || 0) + signo * cobrado;
   }
-
-  Object.values(porProducto).forEach(p => {
-    p.vendidos = Math.max(0, Number(p.vendidos || 0));
-    p.yoelTotal = Number(p.yoelTotal || 0);
-    p.lauraTotal = Number(p.lauraTotal || 0);
-  });
-
-  return { porProducto, ventasPorDia, ingresosPorDia };
+  return { porProducto, ventasPorDia, ingresosPorDia, cobrosPorDia };
 }
 
 function filtrarYOrdenar(data){
@@ -282,7 +307,7 @@ function filtrarYOrdenar(data){
 function renderResumenFechas(){
   const desde = document.getElementById('logFechaDesde').value;
   const hasta = document.getElementById('logFechaHasta').value;
-  document.getElementById('resumenFechas').textContent = `Rango de logs usado para gráficos y periodos: ${desde || 'sin inicio'} → ${hasta || 'sin fin'}`;
+  document.getElementById('resumenFechas').textContent = `Ingresos de todas las ventas del periodo. Los filtros de producto solo afectan al catálogo. ${desde || 'sin inicio'} → ${hasta || 'sin fin'}`;
 }
 
 function renderProductoDestacado(rows){
@@ -295,7 +320,7 @@ function renderProductoDestacado(rows){
 
   const top = [...rows].sort((a,b) => {
     if (b.vendidos !== a.vendidos) return b.vendidos - a.vendidos;
-    return b.lauraTotal - a.lauraTotal;
+    return b.yoelTotal - a.yoelTotal;
   })[0];
 
   let estadoTexto = 'OK';
@@ -319,8 +344,8 @@ function renderProductoDestacado(rows){
             <div class="value">${top.vendidos}</div>
           </div>
           <div class="destacado-kpi blue">
-            <div class="label">Ingresos Laura</div>
-            <div class="value">${formatEuro(top.lauraTotal)}</div>
+            <div class="label">Para Yoel</div>
+            <div class="value">${formatEuro(top.yoelTotal)}</div>
           </div>
           <div class="destacado-kpi yellow">
             <div class="label">Stock actual</div>
@@ -333,7 +358,7 @@ function renderProductoDestacado(rows){
         </div>
 
         <div style="font-size:14px;font-weight:bold;color:#475569">
-          Estado: ${estadoTexto} · yoel: ${formatEuro(top.yoelTotal)} · Cuota: ${top.porcentaje.toFixed(1)}%
+          Estado: ${estadoTexto} · Cobrado: ${formatEuro(top.lauraTotal)} · Cuota: ${top.porcentaje.toFixed(1)}%
         </div>
 
         <div class="destacado-acciones">
@@ -346,9 +371,14 @@ function renderProductoDestacado(rows){
 }
 
 function renderKPIs(rows){
-  const totalyoel = rows.reduce((acc,p) => acc + p.yoelTotal, 0);
-  const totalLaura = rows.reduce((acc,p) => acc + p.lauraTotal, 0);
-  const totalVendidos = rows.reduce((acc,p) => acc + p.vendidos, 0);
+  // Los ingresos incluyen encargos y productos retirados del catálogo.
+  const desde = document.getElementById('logFechaDesde').value;
+  const hasta = document.getElementById('logFechaHasta').value;
+  document.getElementById('status').textContent = 'Todas las ventas · ' + (desde || 'Inicio') + ' → ' + (hasta || 'Hoy');
+  const cuentas = Object.values(historialGlobal.porProducto);
+  const totalyoel = cuentas.reduce((acc,p) => acc + p.yoelTotal, 0);
+  const totalLaura = cuentas.reduce((acc,p) => acc + p.lauraTotal, 0);
+  const totalVendidos = cuentas.reduce((acc,p) => acc + p.vendidos, 0);
   const totalReservados = rows.reduce((acc,p) => acc + p.reservados, 0);
   const agotados = rows.filter(p => p.stock === 0).length;
   const stockBajo = rows.filter(p => p.stock > 0 && p.stock <= 5).length;
@@ -525,7 +555,7 @@ function renderChartsYPeriodos(){
   const datosIngresos = etiquetas.map(k => Number((ingresosPorDia[k] || 0).toFixed(2)));
 
   dibujarChart('chartVentasPorDia', 'bar', etiquetas, datosVentas, 'Unidades vendidas netas', 'ventas');
-  dibujarChart('chartIngresosPorDia', 'line', etiquetas, datosIngresos, 'Ingresos Laura € netos', 'ingresos');
+  dibujarChart('chartIngresosPorDia', 'line', etiquetas, datosIngresos, 'Para Yoel €', 'ingresos');
 
   const resumenMeses = calcularResumenMensual(desde, hasta);
   dibujarChartMeses(resumenMeses);
@@ -537,18 +567,19 @@ function renderChartsYPeriodos(){
 function getNetosEnPeriodo(desde, hasta){
   const hist = calcularHistorialDesdeLogs(desde, hasta);
   const ventas = Object.values(hist.ventasPorDia).reduce((acc, n) => acc + Number(n || 0), 0);
-  const ingresosLaura = Object.values(hist.ingresosPorDia).reduce((acc, n) => acc + Number(n || 0), 0);
+  const ingresosLaura = Object.values(hist.cobrosPorDia).reduce((acc, n) => acc + Number(n || 0), 0);
   const ingresosyoel = Object.values(hist.porProducto || {}).reduce((acc, p) => acc + Number(p?.yoelTotal || 0), 0);
   const diferencia = ingresosLaura - ingresosyoel;
   return {
-    ventas: Math.max(0, ventas),
-    ingresosyoel: Math.max(0, ingresosyoel),
-    ingresosLaura: Math.max(0, ingresosLaura),
+    ventas,
+    ingresosyoel,
+    ingresosLaura,
     diferencia
   };
 }
 
 function dibujarChart(canvasId, type, labels, data, label, kind){
+  if (!window.Chart) return;
   const ctx = document.getElementById(canvasId);
   if (kind === 'ventas' && ventasChart) ventasChart.destroy();
   if (kind === 'ingresos' && ingresosChart) ingresosChart.destroy();
@@ -651,58 +682,20 @@ function calcularResumenMensual(desde = '', hasta = ''){
     cursor.setMonth(cursor.getMonth() + 1);
   }
 
-  const entriesLogs = Object.values(logs || {}).filter(log => {
-    if (!log || !log.timestamp) return false;
-    const fecha = ymd(log.timestamp);
-    return esFechaDentro(fecha, desde, hasta);
-  }).sort((a,b)=>Number(a.timestamp||0)-Number(b.timestamp||0));
-
-  const lastKnownPrices = {};
-
-  for (const log of entriesLogs) {
-    const productoId = log.productoId || '';
-    const fecha = ymd(log.timestamp);
+  const hist = calcularHistorialDesdeLogs(desde, hasta);
+  for (const [fecha, unidades] of Object.entries(hist.ventasPorDia)) {
     const mes = getClaveMes(fecha);
-    if (!mesesMap[mes]) mesesMap[mes] = { ventas: 0, ingresosLaura: 0, ingresosyoel: 0 };
-
-    const detalles = String(log.detalles || '');
-    const yoelMatch = detalles.match(/yoel:?€?\s*([0-9]+(?:\.[0-9]+)?)/i);
-    const lauraMatch = detalles.match(/Laura:?€?\s*([0-9]+(?:\.[0-9]+)?)/i);
-    if (yoelMatch || lauraMatch) {
-      lastKnownPrices[productoId] = {
-        yoel: yoelMatch ? Number(yoelMatch[1]) : Number(lastKnownPrices[productoId]?.yoel || 0),
-        laura: lauraMatch ? Number(lauraMatch[1]) : Number(lastKnownPrices[productoId]?.laura || 0)
-      };
-    }
-
-    const cantidad = Number(log.cantidad || 0);
-    const productoActual = productos[productoId] || {};
-    const yoelUnit = Number(lastKnownPrices[productoId]?.yoel || productoActual.yoel || 0);
-    const lauraUnit = Number(lastKnownPrices[productoId]?.laura || productoActual.laura || 0);
-
-    let totalyoel = Number(log.totalyoel);
-    let totalLaura = Number(log.totalLaura);
-    if (!Number.isFinite(totalyoel)) totalyoel = yoelUnit * cantidad;
-    if (!Number.isFinite(totalLaura)) totalLaura = lauraUnit * cantidad;
-
-    if (log.tipo === 'venta' || log.tipo === 'venta-desde-reserva') {
-      mesesMap[mes].ventas += cantidad;
-      mesesMap[mes].ingresosLaura += totalLaura;
-      mesesMap[mes].ingresosyoel += totalyoel;
-    }
-
-    if (log.tipo === 'eliminacion-venta') {
-      mesesMap[mes].ventas -= cantidad;
-      mesesMap[mes].ingresosLaura -= totalLaura;
-      mesesMap[mes].ingresosyoel -= totalyoel;
-    }
+    const datos = mesesMap[mes] ??= { ventas: 0, ingresosLaura: 0, ingresosyoel: 0 };
+    datos.ventas += unidades;
+    datos.ingresosLaura += hist.cobrosPorDia[fecha];
+    datos.ingresosyoel += hist.ingresosPorDia[fecha];
   }
 
   return Object.entries(mesesMap)
     .map(([clave, datos]) => ({
       clave,
       nombre: nombreMesDesdeClave(clave),
-      ventas: Math.max(0, Number(datos.ventas || 0)),
+      ventas: Number(datos.ventas || 0),
       ingresosyoel: Number(datos.ingresosyoel || 0),
       ingresosLaura: Number(datos.ingresosLaura || 0),
       diferencia: Number(datos.ingresosLaura || 0) - Number(datos.ingresosyoel || 0)
@@ -712,7 +705,7 @@ function calcularResumenMensual(desde = '', hasta = ''){
 
 function dibujarChartMeses(resumenMeses){
   const ctx = document.getElementById('chartMeses');
-  if (!ctx) return;
+  if (!ctx || !window.Chart) return;
   if (mesesChart) mesesChart.destroy();
 
   const labels = resumenMeses.map(m => m.nombre);
@@ -725,12 +718,12 @@ function dibujarChartMeses(resumenMeses){
       labels,
       datasets: [
         {
-          label: 'Laura €',
+          label: 'Total cobrado €',
           data: dataLaura,
           borderWidth: 1
         },
         {
-          label: 'yoel €',
+          label: 'Para Yoel €',
           data: datayoel,
           borderWidth: 1
         }
@@ -747,18 +740,18 @@ function dibujarChartMeses(resumenMeses){
 
 function dibujarChartBeneficioMeses(resumenMeses){
   const ctx = document.getElementById('chartBeneficioMeses');
-  if (!ctx) return;
+  if (!ctx || !window.Chart) return;
   if (beneficioMesesChart) beneficioMesesChart.destroy();
 
   const labels = resumenMeses.map(m => m.nombre);
-  const dataBeneficio = resumenMeses.map(m => Number(m.diferencia.toFixed(2)));
+  const dataBeneficio = resumenMeses.map(m => Number(m.ingresosyoel.toFixed(2)));
 
   beneficioMesesChart = new Chart(ctx, {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'Beneficio € (Laura - yoel)',
+        label: 'Para Yoel antes de gastos €',
         data: dataBeneficio,
         borderWidth: 2,
         fill: false,
@@ -781,7 +774,7 @@ function renderRankingMeses(){
   const tbody = document.getElementById('tablaRankingMeses');
   if (!tbody) return;
 
-  const ranking = [...resumenMeses].sort((a,b) => b.diferencia - a.diferencia);
+  const ranking = [...resumenMeses].sort((a,b) => b.ingresosyoel - a.ingresosyoel);
 
   if (!ranking.length) {
     tbody.innerHTML = '<tr><td colspan="6" class="empty">Sin meses con movimientos</td></tr>';
@@ -813,15 +806,15 @@ function renderResumenMensual(){
     return;
   }
 
-  const mejorMes = [...resumenMeses].sort((a,b) => b.ingresosLaura - a.ingresosLaura)[0];
+  const mejorMes = [...resumenMeses].sort((a,b) => b.ingresosyoel - a.ingresosyoel)[0];
   const mesActual = resumenMeses[resumenMeses.length - 1];
   const mesPrevio = resumenMeses.length > 1 ? resumenMeses[resumenMeses.length - 2] : null;
 
   let crecimientoHtml = 'Crecimiento mensual: sin mes previo para comparar.';
   let alertaHtml = '📊 Alerta mensual: sin mes previo para comparar.';
   if (mesPrevio) {
-    const base = Number(mesPrevio.ingresosLaura || 0);
-    const actual = Number(mesActual.ingresosLaura || 0);
+    const base = Number(mesPrevio.ingresosyoel || 0);
+    const actual = Number(mesActual.ingresosyoel || 0);
     let crecimiento = 0;
     if (base === 0) crecimiento = actual > 0 ? 100 : 0;
     else crecimiento = ((actual - base) / base) * 100;
@@ -843,10 +836,10 @@ function renderResumenMensual(){
   const claseBeneficio = totalAñoBeneficio > 0 ? 'money-positive' : (totalAñoBeneficio < 0 ? 'money-negative' : 'money-neutral');
 
   wrap.innerHTML = `
-    <div>🏆 Mejor mes automático: <strong>${mejorMes.nombre}</strong> con <strong>${formatEuro(mejorMes.ingresosLaura)}</strong> de Laura.</div>
+    <div>🏆 Mejor mes automático: <strong>${mejorMes.nombre}</strong> con <strong>${formatEuro(mejorMes.ingresosyoel)}</strong> para ti.</div>
     <div style="margin-top:6px">${crecimientoHtml}</div>
     <div style="margin-top:6px">${alertaHtml}</div>
-    <div style="margin-top:6px">📅 Año en curso (${añoActual}): Laura ${formatEuro(totalAñoLaura)} · yoel ${formatEuro(totalAñoyoel)} · Beneficio <span class="${claseBeneficio}">${formatEuro(totalAñoBeneficio)}</span></div>
+    <div style="margin-top:6px">📅 Año en curso (${añoActual}): Cobrado ${formatEuro(totalAñoLaura)} · Para ti ${formatEuro(totalAñoyoel)} · Vendedora <span class="${claseBeneficio}">${formatEuro(totalAñoBeneficio)}</span></div>
   `;
 }
 
@@ -854,7 +847,7 @@ window.volver = () => window.location.href = 'index.html';
 window.imprimir = () => window.print();
 
 window.descargarCSV = () => {
-  const filas = [["Pos","Producto","Stock","Proximo","Reservados","Vendidos","yoel","Laura","Porcentaje","Imagen"]];
+  const filas = [["Pos","Producto","Stock","Proximo","Reservados","Vendidos","Para Yoel","Total cobrado","Porcentaje","Imagen"]];
   filasFiltradas.forEach((p, i) => {
     filas.push([
       i + 1,
@@ -875,7 +868,7 @@ window.descargarCSV = () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'estadisticas-inventario-laura.csv';
+  a.download = 'estadisticas-inventario-yoel.csv';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -906,6 +899,6 @@ window.descargarPDF = async () => {
     heightLeft -= (pageHeight - margin * 2);
   }
 
-  doc.save('estadisticas-7-inventario-laura.pdf');
+  doc.save('estadisticas-7-inventario-yoel.pdf');
 };
 })().catch(window.INVENTARIO_BOOT.showBootError);
