@@ -119,3 +119,20 @@ body:has(.market-dialog[open]) { overflow: hidden; }
   html body.inventory-price-mode #mainApp #tabla td:nth-child(7) { order: 2; }
   html body.inventory-price-mode #mainApp #tabla td:nth-child(2) { order: 1; }
 }
+#tituloMercado { font-size: 17px; overflow-wrap: anywhere; }
+#mercadoResumen { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+#mercadoResumen div { padding: 12px; background: var(--md-surface-2); border: 1px solid var(--md-outline-soft); border-radius: 12px; }
+#mercadoResumen span { font-size: 13px; color: var(--md-muted); }
+#mercadoResumen strong { display: block; font-size: 21px; margin-top: 5px; overflow-wrap: anywhere; }
+#mercadoResumen div:first-child strong { color: var(--md-primary); }
+#cerrarMercado { margin: 0; white-space: normal; min-height: 44px; }
+#cerrarMercado:disabled { opacity: .55; }
+#ajustesMercado { max-width: 100%; min-width: 0; }
+#ajustesMercado[open] { width: 100%; }
+#ajustesMercado summary { cursor: pointer; font-size: 14px; padding: 12px 0; }
+#ajustesMercado :is(label, select) { min-width: 0; max-width: 100%; }
+@media(max-width:700px) {
+  #mercadoResumen { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #mercadoResumen div { padding: 9px; }
+  #cerrarMercado { width: 100%; }
+}

@@ -49,10 +49,29 @@
       </section>
 
       <section id="mercadoProductos" class="card operations-content-card market-inventory">
-        <a class="market-history-link" href="#mercadoResumen">Ver totales y entregas ↓</a>
         <div class="market-context direct-sale-form">
-          <label><span>Mercado o evento</span><input id="ventaPropiaMercado" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
+          <label><span>Mercado o evento</span><input id="ventaPropiaMercado" list="mercadosDisponibles" autocomplete="off" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
           <label><span>Cómo vas a vender</span><select id="mercadoReparto"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
+        </div>
+        <datalist id="mercadosDisponibles"></datalist>
+        <h2 id="tituloMercado">Mercado actual</h2>
+        <section id="mercadoResumen" aria-labelledby="tituloMercado" aria-live="polite">
+          <div><span>Para ti</span><strong id="ventasPropiasIngresos"></strong></div>
+          <div><span>Por entregar</span><strong id="ventasPropiasPendiente"></strong></div>
+          <div><span>Total cobrado</span><strong id="ventasPropiasCobrado"></strong></div>
+          <div><span>Unidades</span><strong id="ventasPropiasUnidades"></strong></div>
+        </section>
+        <div class="market-tools">
+          <button type="button" id="cerrarMercado" disabled>Cerrar mercado</button>
+          <details id="ajustesMercado">
+            <summary>Consultar cierres o corregir una venta</summary>
+            <div class="direct-sale-form">
+              <label><span>Periodo del mercado seleccionado</span><select id="periodoMercado"></select></label>
+              <p id="resumenCierre" class="market-note"></p>
+              <label><span>Venta para corregir</span><select id="ventaCorregir"></select></label>
+              <button type="button" class="material-outlined" id="corregirMercado">Corregir</button>
+            </div>
+          </details>
         </div>
         <div class="market-tools"><label><input id="mercadoSoloStock" type="checkbox" checked> Solo con stock</label><span id="mercadoProductCount" role="status"></span><button type="button" class="material-outlined" onclick="abrirVentaMercado(true)">Venta fuera del inventario</button></div>
             <div id="ventaPropiaInventarioPicker" class="product-picker span-2">
@@ -103,40 +122,6 @@
           <p id="ventaPropiaRepartoResumen" class="market-split" aria-live="polite"></p>
           <button id="guardarVentaPropiaBtn" type="button" class="direct-sale-submit" onclick="registrarVentaPropia()">Registrar venta y descontar stock</button>
       </dialog>
-      <p class="market-note">Las ventas de mercados tienen su propio reparto. No se mezclan con la liquidación del inventario habitual. Los totales de abajo siguen los filtros del historial.</p>
-      <section id="mercadoResumen" class="operations-kpis direct-sales-kpis" aria-label="Totales del historial filtrado">
-        <article class="operations-kpi primary"><span>Para ti</span><strong id="ventasPropiasIngresos">0,00 €</strong></article>
-        <article class="operations-kpi"><span>Unidades vendidas</span><strong id="ventasPropiasUnidades">0</strong></article>
-        <article class="operations-kpi"><span>Total cobrado</span><strong id="ventasPropiasCobrado">0,00 €</strong></article>
-        <article class="operations-kpi"><span>Parte vendedora</span><strong id="ventasPropiasVendedora">0,00 €</strong></article>
-        <article class="operations-kpi"><span>Pendiente de entregar</span><strong id="ventasPropiasPendiente">0,00 €</strong></article>
-        <article class="operations-kpi"><span>Operaciones</span><strong id="ventasPropiasOperaciones">0</strong></article>
-      </section>
-
-      <section class="card operations-content-card direct-sales-history">
-        <div class="operations-section-head history-head">
-          <div>
-            <span class="operations-eyebrow">HISTORIAL PRIVADO</span>
-            <h2>Ventas registradas</h2>
-            <a class="market-history-link" href="#mercadoProductos">Volver a los productos ↑</a>
-          </div>
-          <div class="direct-sales-filters">
-            <input id="buscarVentaPropia" type="search" placeholder="Buscar producto…" aria-label="Buscar ventas">
-            <input id="filtrarMercado" type="search" placeholder="Filtrar mercado…" aria-label="Filtrar por mercado">
-            <input id="ventasPropiasDesde" type="date" aria-label="Desde">
-            <input id="ventasPropiasHasta" type="date" aria-label="Hasta">
-            <button type="button" class="material-outlined" onclick="limpiarFiltrosVentasPropias()">Limpiar</button>
-          </div>
-        </div>
-
-        <div id="ventasPropiasTableWrap" class="operations-table-wrap hidden">
-          <table class="direct-sales-table">
-            <thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Precio unidad</th><th>Cobrado</th><th>Para ti</th><th>Vendedora</th><th>Mercado</th><th>Entrega</th><th>Cobro</th><th>Estado</th><th>Acción</th></tr></thead>
-            <tbody id="ventasPropiasTabla"></tbody>
-          </table>
-        </div>
-        <div id="ventasPropiasEmpty" class="operations-empty"><h2>Todavía no hay ventas propias</h2><p>Las operaciones que registres aparecerán aquí.</p></div>
-      </section>
     </div>
   </main>
 

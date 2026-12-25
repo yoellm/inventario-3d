@@ -619,7 +619,11 @@ if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','rese
           fecha: raw.fecha || fechaObj.toLocaleString('es-ES'),
           productoNombre: raw.productoNombre || '',
           usuario: raw.usuario || '',
-          detalles: raw.detalles || '',
+          detalles: [raw.detalles, ...(['venta-propia', 'eliminacion-venta-propia'].includes(raw.tipo) ? [
+            raw.mercado || 'Sin mercado',
+            raw.cierreMercadoEn && ('Cierre ' + new Date(raw.cierreMercadoEn).toLocaleString('es-ES')),
+            raw.vendedoraPagada && (raw.anulada ? 'Revisar devolución' : 'Vendedora pagada')
+          ] : [])].filter(Boolean).join(' · '),
           cantidad: Number(raw.cantidad || 0),
           tipo: raw.tipo || '',
           beaCalc: Number(importes.bea || 0),

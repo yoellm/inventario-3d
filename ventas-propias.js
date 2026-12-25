@@ -51,21 +51,6 @@
 
   function cobradoVenta(sale) { return Number(sale.totalCobrado ?? importeTotalVentaPropia(sale)); }
   function parteVendedora(sale) { return round(cobradoVenta(sale) - importeTotalVentaPropia(sale)); }
-  window.entregarParteVendedora = async saleId => {
-    if (!navigator.onLine) return toast('Necesitas conexión para registrar la entrega.', 'error');
-    const sale = ventas.find(item => item.id === saleId);
-    if (!sale || sale.anulada || sale.vendedoraPagada || parteVendedora(sale) <= 0) return;
-    if (!await confirmar(`¿Confirmas que has entregado ${money.format(parteVendedora(sale))} a la vendedora por ${sale.productoNombre}?`)) return;
-    try {
-      const result = await runTransaction(ref(db, `logs/${saleId}`), current => {
-        if (!current || current.anulada || current.correccionEnCurso || current.vendedoraPagada) return;
-        return { ...current, vendedoraPagada: true, vendedoraPagadaEn: Date.now(), vendedoraPagadaPor: currentUser.email };
-      });
-      if (!result.committed) throw new Error('Esta venta ya se ha actualizado. Revisa el historial.');
-      toast('Entrega registrada.');
-    } catch (error) { toast(error.message || 'No se pudo registrar la entrega.', 'error'); }
-  };
-
   const money = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
   const metodos = { efectivo: 'Efectivo', bizum: 'Bizum', tarjeta: 'Tarjeta', transferencia: 'Transferencia', otro: 'Otro' };
 
@@ -108,10 +93,6 @@
       date.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
     }
     return date.getTime();
-  }
-
-  function fechaLog(log) {
-    return localYmd(Number(log?.timestamp || Date.now()));
   }
 
   function toast(message, type = 'success') {
@@ -241,120 +222,79 @@
     actualizarProductoSeleccionado();
   }
 
-  function createProductCell(sale) {
-    const cell = document.createElement('td');
-    const wrap = document.createElement('div');
-    wrap.className = 'direct-sale-product-cell';
-    const imageWrap = document.createElement('span');
-    imageWrap.className = 'direct-sale-history-image';
-    const fallback = document.createElement('span');
-    fallback.textContent = String(sale.productoNombre || '?').trim().charAt(0).toUpperCase() || '?';
-    imageWrap.appendChild(fallback);
-    const imageUrl = sale.productoImagen || productos[sale.productoId]?.imagen || '';
-    if (imageUrl) {
-      const image = document.createElement('img');
-      image.src = imageUrl;
-      image.alt = '';
-      image.loading = 'lazy';
-      image.addEventListener('load', () => fallback.classList.add('hidden'));
-      image.addEventListener('error', () => image.remove());
-      imageWrap.appendChild(image);
-    }
-    const name = document.createElement('span');
-    name.textContent = sale.productoNombre || 'Producto';
-    wrap.append(imageWrap, name);
-    if (sale.ventaSinInventario) {
-      const badge = document.createElement('span');
-      badge.className = 'direct-sale-custom-badge';
-      badge.textContent = 'Fuera de inventario';
-      wrap.appendChild(badge);
-    }
-    cell.appendChild(wrap);
-    return cell;
-  }
-
-  function ventasFiltradas() {
-    const search = normalizar(document.getElementById('buscarVentaPropia').value);
-    const market = normalizar($('filtrarMercado').value);
-    const from = document.getElementById('ventasPropiasDesde').value;
-    const to = document.getElementById('ventasPropiasHasta').value;
-    return ventas.filter(sale => {
-      const date = fechaLog(sale);
-      return (!market || normalizar(sale.mercado).includes(market)) && (!search || normalizar(sale.productoNombre).includes(search)) && (!from || date >= from) && (!to || date <= to);
-    });
-  }
-
-  function createCell(text, className = '') {
-    const cell = document.createElement('td');
-    cell.textContent = text;
-    if (className) cell.className = className;
-    return cell;
-  }
+  const mercado = () => $('ventaPropiaMercado').value.trim();
+  const clave = nombre => (nombre || '').trim().toLocaleLowerCase('es');
+  const abiertas = sale => !sale.anulada && !sale.cierreMercado && !sale.vendedoraPagada;
+  const delMercado = sale => clave(sale.mercado) === clave(mercado());
+  const sumar = (list, fn) => round(list.reduce((sum, item) => sum + fn(item), 0));
+  let cerrando = false;
 
   function renderVentas() {
-    const list = ventasFiltradas();
-    const body = document.getElementById('ventasPropiasTabla');
-    const rows = list.map(sale => {
-      const row = document.createElement('tr');
-      if (sale.anulada) row.className = 'direct-sale-cancelled';
-      const date = new Date(Number(sale.timestamp || Date.now())).toLocaleDateString('es-ES');
-      const quantity = Math.max(0, Number(sale.cantidad || 0));
-      const total = importeTotalVentaPropia(sale);
-      const unitPrice = Number(sale.precioVentaPropia ?? (quantity ? total / quantity : 0));
-      const statusCell = document.createElement('td');
-      const badge = document.createElement('span');
-      badge.className = `direct-sale-status ${sale.anulada ? 'cancelled' : 'active'}`;
-      badge.textContent = sale.anulada ? 'Corregida' : 'Registrada';
-      statusCell.appendChild(badge);
-      const action = document.createElement('td');
-      if (!sale.anulada) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'material-outlined direct-sale-undo';
-        button.textContent = 'Corregir';
-        button.addEventListener('click', () => window.corregirVentaPropia(sale.id, button));
-        action.appendChild(button);
-      } else {
-        action.textContent = '—';
-      }
-      row.append(
-        createCell(date),
-        createProductCell(sale),
-        createCell(quantity),
-        createCell(money.format(unitPrice)),
-        createCell(money.format(cobradoVenta(sale)), 'direct-sale-money'),
-        createCell(money.format(total)),
-        createCell(money.format(parteVendedora(sale))),
-        createCell(sale.mercado || 'Sin mercado'),
-        (() => {
-          const cell = createCell(sale.anulada ? (sale.vendedoraPagada ? 'Revisar devolución' : 'Anulada') : sale.vendedoraPagada ? 'Entregado' : parteVendedora(sale) > 0 ? 'Pendiente' : 'Sin reparto');
-          if (!sale.anulada && !sale.vendedoraPagada && parteVendedora(sale) > 0) {
-            const pay = document.createElement('button'); pay.type = 'button'; pay.textContent = 'Marcar entregado';
-            pay.addEventListener('click', () => entregarParteVendedora(sale.id)); cell.appendChild(pay);
-          }
-          return cell;
-        })(),
-        createCell(metodos[sale.metodoCobro] || sale.metodoCobro || '—'),
-        statusCell,
-        action
-      );
-      const labels = ['Fecha', 'Producto', 'Cantidad', 'Precio unidad', 'Cobrado', 'Para ti', 'Vendedora', 'Mercado', 'Entrega', 'Cobro', 'Estado', 'Acción'];
-      [...row.cells].forEach((cell, index) => cell.dataset.label = labels[index]);
-      return row;
-    });
-    body.replaceChildren(...rows);
-    document.getElementById('ventasPropiasTableWrap').classList.toggle('hidden', list.length === 0);
-    document.getElementById('ventasPropiasEmpty').classList.toggle('hidden', list.length > 0);
-    $('ventasPropiasEmpty').querySelector('h2').textContent = ventas.length ? 'No hay ventas con estos filtros' : 'Todavía no hay ventas propias';
-
-    const active = list.filter(sale => !sale.anulada);
-    document.getElementById('ventasPropiasIngresos').textContent = money.format(active.reduce((sum, sale) => sum + importeTotalVentaPropia(sale), 0));
-    $('ventasPropiasCobrado').textContent = money.format(active.reduce((sum, sale) => sum + cobradoVenta(sale), 0));
-    $('ventasPropiasVendedora').textContent = money.format(active.reduce((sum, sale) => sum + parteVendedora(sale), 0));
-    $('ventasPropiasPendiente').textContent = money.format(active.filter(sale => !sale.vendedoraPagada).reduce((sum, sale) => sum + parteVendedora(sale), 0));
-    document.getElementById('ventasPropiasUnidades').textContent = active.reduce((sum, sale) => sum + Number(sale.cantidad || 0), 0);
-    document.getElementById('ventasPropiasOperaciones').textContent = active.length;
+    const actuales = ventas.filter(delMercado);
+    const active = actuales.filter(abiertas);
+    const pending = sumar(active, parteVendedora);
+    $('tituloMercado').textContent = 'Saldo abierto · ' + (mercado() || 'Sin mercado');
+    $('ventasPropiasIngresos').textContent = money.format(sumar(active, importeTotalVentaPropia));
+    $('ventasPropiasCobrado').textContent = money.format(sumar(active, cobradoVenta));
+    $('ventasPropiasPendiente').textContent = money.format(pending);
+    $('ventasPropiasUnidades').textContent = sumar(active, sale => Number(sale.cantidad || 0));
+    $('cerrarMercado').disabled = cerrando || !active.length;
+    $('cerrarMercado').textContent = pending > 0 ? 'Confirmar entrega de ' + money.format(pending) + ' y cerrar' : 'Cerrar mercado';
+    const period = $('periodoMercado');
+    const previous = period.value;
+    const groups = new Map([['', 'Saldo abierto']]);
+    for (const sale of actuales) {
+      if (sale.cierreMercado) groups.set(sale.cierreMercado, 'Cierre · ' + new Date(sale.cierreMercadoEn).toLocaleString('es-ES'));
+      else if (sale.vendedoraPagada) groups.set('anteriores', 'Entregas anteriores');
+    }
+    period.replaceChildren(...Array.from(groups, ([id, label]) => new Option(label, id)));
+    if (groups.has(previous)) period.value = previous;
+    const list = period.value ? actuales.filter(s => !s.anulada && (s.cierreMercado || (s.vendedoraPagada && 'anteriores')) === period.value) : active;
+    $('resumenCierre').textContent = 'Cobrado ' + money.format(sumar(list, cobradoVenta)) + ' · Para ti ' + money.format(sumar(list, importeTotalVentaPropia)) + ' · Vendedora ' + money.format(sumar(list, parteVendedora));
+    const select = $('ventaCorregir');
+    const selected = select.value;
+    select.replaceChildren(...list.map(s => new Option(new Date(s.timestamp).toLocaleString('es-ES') + ' · ' + s.cantidad + ' × ' + s.productoNombre + ' · ' + money.format(cobradoVenta(s)), s.id)));
+    if (list.some(s => s.id === selected)) select.value = selected;
+    if (!list.length) select.add(new Option('Sin ventas', ''));
+    $('corregirMercado').disabled = select.disabled = !list.length;
   }
+
+  $('periodoMercado').onchange = renderVentas;
+  $('corregirMercado').onclick = event => window.corregirVentaPropia($('ventaCorregir').value, event.currentTarget);
+  $('cerrarMercado').onclick = async () => {
+    if (!navigator.onLine) return toast('Necesitas conexión para cerrar el mercado.', 'error');
+    const name = mercado();
+    const list = ventas.filter(s => delMercado(s) && abiertas(s));
+    if (cerrando || !list.length) return;
+    const amount = sumar(list, parteVendedora);
+    const payment = amount > 0 ? ' Confirma que ya has entregado ' + money.format(amount) + ' a la vendedora.' : '';
+    if (!await confirmar('¿Cerrar «' + (name || 'Sin mercado') + '» con ' + list.length + ' ventas? Para ti quedan ' + money.format(sumar(list, importeTotalVentaPropia)) + '.' + payment + ' Los contadores volverán a cero y se conservarán las ventas.')) return;
+    cerrando = true;
+    renderVentas();
+    try {
+      const cierreMercado = push(logsRef).key;
+      const cierreMercadoEn = Date.now();
+      const email = currentUser.email;
+      // Revalidar el conjunto completo antes de liquidar para evitar cierres parciales.
+      const result = await runTransaction(logsRef, logs => {
+        if (!logs) return;
+        const open = Object.entries(logs).filter(([, s]) => s?.tipo === 'venta-propia' && clave(s.mercado) === clave(name) && abiertas(s));
+        if (open.length !== list.length) return;
+        const updated = { ...logs };
+        for (const sale of list) {
+          const s = logs[sale.id];
+          if (!s || s.tipo !== 'venta-propia' || clave(s.mercado) !== clave(name) || !abiertas(s) || s.correccionEnCurso ||
+              cobradoVenta(s) !== cobradoVenta(sale) || parteVendedora(s) !== parteVendedora(sale)) return;
+          updated[sale.id] = { ...s, cierreMercado, cierreMercadoEn, cierreMercadoPor: email };
+          if (parteVendedora(s) > 0) Object.assign(updated[sale.id], { vendedoraPagada: true, vendedoraPagadaEn: cierreMercadoEn, vendedoraPagadaPor: email });
+        }
+        return updated;
+      }, { applyLocally: false });
+      if (!result.committed) throw new Error('Las ventas han cambiado. Revisa el saldo antes de cerrar.');
+      toast('Mercado cerrado. Puedes consultar el cierre en esta pantalla.');
+    } catch (error) { toast(error.message || 'No se pudo cerrar el mercado.', 'error'); }
+    finally { cerrando = false; renderVentas(); }
+  };
 
   async function syncPublicStock(productId, stock) {
     try {
@@ -562,14 +502,6 @@
     }
   };
 
-  window.limpiarFiltrosVentasPropias = function () {
-    document.getElementById('buscarVentaPropia').value = '';
-    $('filtrarMercado').value = '';
-    document.getElementById('ventasPropiasDesde').value = `${new Date().getFullYear()}-01-01`;
-    document.getElementById('ventasPropiasHasta').value = localYmd();
-    renderVentas();
-  };
-
   function startListeners() {
     if (listenersStarted) return;
     listenersStarted = true;
@@ -582,6 +514,7 @@
         .filter(([, log]) => log?.tipo === 'venta-propia')
         .map(([id, log]) => ({ id, ...(log || {}) }))
         .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+      $('mercadosDisponibles').replaceChildren(...Array.from(new Set(ventas.map(s => s.mercado).filter(Boolean)), name => new Option(name, name)));
       renderVentas();
     });
   }
@@ -591,16 +524,10 @@
   document.getElementById('ventaPropiaPrecio').addEventListener('input', actualizarTotal);
   $('mercadoSoloStock').addEventListener('change', renderProductos);
   $('mercadoReparto').addEventListener('change', () => { guardarContextoMercado(); renderProductos(); });
-  $('ventaPropiaMercado').addEventListener('input', guardarContextoMercado);
+  $('ventaPropiaMercado').addEventListener('input', () => { guardarContextoMercado(); $('periodoMercado').value = ''; renderVentas(); });
   $('ventaPropiaBase').addEventListener('input', actualizarTotal);
   $('ventaPropiaReparto').addEventListener('change', actualizarTotal);
-  ['buscarVentaPropia', 'filtrarMercado', 'ventasPropiasDesde', 'ventasPropiasHasta'].forEach(id => {
-    document.getElementById(id).addEventListener(['buscarVentaPropia', 'filtrarMercado'].includes(id) ? 'input' : 'change', renderVentas);
-  });
-
-  document.getElementById('ventaPropiaFecha').value = localYmd();
-  document.getElementById('ventasPropiasDesde').value = `${new Date().getFullYear()}-01-01`;
-  document.getElementById('ventasPropiasHasta').value = localYmd();
+  $('ventaPropiaFecha').value = localYmd();
   actualizarTotal();
   actualizarModoVentaPropia();
 

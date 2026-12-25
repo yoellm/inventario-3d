@@ -34,15 +34,19 @@ async (page) => {
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 10, 'Sale should subtract stock');
   await page.evaluate(() => { __testDB.productos.dragon.yoel = 6; __testNotify(); });
   check(await page.evaluate(() => Object.values(__testDB.logs)[0].totalVentaPropia) === 10, 'Old sales must retain original prices');
-  await page.locator('#filtrarMercado').fill('otro');
+  await page.locator('#ventaPropiaMercado').fill('otro');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('0,00'), 'Market filter should filter totals');
-  await page.locator('#filtrarMercado').fill('navidad');
-  await page.getByRole('button', { name: 'Marcar entregado' }).click();
+  await page.locator('#ventaPropiaMercado').fill('navidad');
+  await page.locator('#cerrarMercado').click();
   await page.locator('#marketConfirmAccept').click();
   check((await page.locator('#ventasPropiasPendiente').innerText()).startsWith('0,00'), 'Payment should clear pending share');
+  check(await page.locator('#mercadoResumen strong').evaluateAll(nodes => nodes.every(n => parseFloat(n.textContent) === 0)), 'All counters must reset');
+  await page.locator('#ajustesMercado summary').click();
+  await page.locator('#periodoMercado').selectOption({index:1});
+  check((await page.locator('#resumenCierre').innerText()).includes('10,00'), 'Closed share remains visible');
   await page.getByRole('button', { name: 'Corregir', exact: true }).click();
   await page.locator('#marketConfirmAccept').click();
-  await page.getByText('Corregida', { exact: true }).waitFor();
+  await page.waitForFunction(() => Object.values(__testDB.logs)[0].anulada);
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 12, 'Correction should restore stock');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('0,00'), 'Correction should remove shares from totals');
 
@@ -67,6 +71,20 @@ async (page) => {
   await page.locator('#ventaMercadoDialog').waitFor({ state: 'hidden' });
   check(await page.evaluate(() => Object.keys(__testDB.productos).length) === 3, 'Custom sale must not create products');
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 11, 'Custom sale must not change stock');
+  await page.evaluate(() => {
+    const sale = Object.values(__testDB.logs).find(s => s.tipo === 'venta-propia' && !s.anulada);
+    __testDB.logs.other = { ...sale, mercado: 'Navidad 2' };
+    __testNotify();
+  });
+  await page.locator('#cerrarMercado').click();
+  await page.locator('#marketConfirmCancel').click();
+  check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('18,00'), 'Cancel preserves balance');
+  await page.locator('#cerrarMercado').click();
+  await page.locator('#marketConfirmAccept').click();
+  check(await page.locator('#cerrarMercado').isDisabled(), 'Mixed market must close once');
+  await page.locator('#ventaPropiaMercado').fill('Navidad 2');
+  check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('8,00'), 'Keep similar market open');
+  await page.evaluate(() => { delete __testDB.logs.other; __testNotify(); });
   const sales = await page.evaluate(() => __testDB.logs);
   await page.goto(`${base}/gastos.html`);
   await page.locator('#financeApp').waitFor({ state: 'visible' });
