@@ -3,17 +3,26 @@
     ".read": false,
     ".write": false,
     "productos": {
-      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || auth.token.email == 'djsubixj@gmail.com' || auth.token.email == 'xiomaralamasmala@gmail.com')",
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || auth.token.email == 'djsubixj@gmail.com' || auth.token.email == 'xiomaralamasmala@gmail.com' || root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true)",
       "$productoId": {
         ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || auth.token.email == 'djsubixj@gmail.com' || auth.token.email == 'xiomaralamasmala@gmail.com')",
-        ".validate": "(auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com') || (data.exists() && newData.exists() && newData.child('nombre').val() == data.child('nombre').val() && newData.child('yoel').val() == data.child('yoel').val() && newData.child('proximo').val() == data.child('proximo').val() && newData.child('ocultoIndex').val() == data.child('ocultoIndex').val() && newData.child('porEncargo').val() == data.child('porEncargo').val())"
+        ".validate": "(auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com') || ((auth.token.email == 'djsubixj@gmail.com' || auth.token.email == 'xiomaralamasmala@gmail.com') && data.exists() && newData.exists() && newData.child('nombre').val() == data.child('nombre').val() && newData.child('yoel').val() == data.child('yoel').val() && newData.child('proximo').val() == data.child('proximo').val() && newData.child('ocultoIndex').val() == data.child('ocultoIndex').val() && newData.child('porEncargo').val() == data.child('porEncargo').val()) || (root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true && data.exists() && newData.exists() && newData.child('stock').isNumber() && newData.child('stock').val() >= 0 && newData.child('nombre').val() == data.child('nombre').val() && newData.child('yoel').val() == data.child('yoel').val() && newData.child('laura').val() == data.child('laura').val() && newData.child('proximo').val() == data.child('proximo').val() && newData.child('reservados').val() == data.child('reservados').val() && newData.child('vendidos').val() == data.child('vendidos').val() && newData.child('vyoel').val() == data.child('vyoel').val() && newData.child('vLaura').val() == data.child('vLaura').val() && newData.child('imagen').val() == data.child('imagen').val() && newData.child('ocultoIndex').val() == data.child('ocultoIndex').val() && newData.child('porEncargo').val() == data.child('porEncargo').val())",
+        "stock": {
+          ".write": "auth != null && root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true"
+        },
+        "emailAgotadoEnviado": {
+          ".write": "auth != null && root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true"
+        }
       }
     },
     "productos_publicos": {
       ".read": true,
       "$productoId": {
         ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || auth.token.email == 'djsubixj@gmail.com' || auth.token.email == 'xiomaralamasmala@gmail.com')",
-        ".validate": "!newData.exists() || (newData.hasChildren(['nombre','laura','stock']) && newData.child('nombre').isString() && newData.child('laura').isNumber() && newData.child('stock').isNumber() && (!newData.child('porEncargo').exists() || newData.child('porEncargo').isBoolean()))"
+        ".validate": "!newData.exists() || (newData.hasChildren(['nombre','laura','stock']) && newData.child('nombre').isString() && newData.child('laura').isNumber() && newData.child('stock').isNumber() && (!newData.child('porEncargo').exists() || newData.child('porEncargo').isBoolean()))",
+        "stock": {
+          ".write": "auth != null && root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true"
+        }
       }
     },
     "logs": {
@@ -27,6 +36,51 @@
       ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
       ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')"
     },
+    "dev3dVendedores": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      }
+    },
+    "dev3dProductos": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true)",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$productoId": {
+        ".validate": "!newData.exists() || (newData.child('precioBase').isNumber() && newData.child('precioBase').val() >= 0 && newData.child('precioPredeterminado').isNumber() && newData.child('precioPredeterminado').val() >= newData.child('precioBase').val())"
+      }
+    },
+    "dev3dPrecios": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && ((auth.uid == $uid && root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true) || auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+        "$productoId": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['precio']) && newData.child('precio').isNumber() && newData.child('precio').val() >= 0)"
+        }
+      }
+    },
+    "dev3dVentas": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com' || (auth.uid == $uid && root.child('dev3dVendedores').child(auth.uid).child('activo').val() == true))",
+        "$ventaId": {
+          ".validate": "!newData.exists() || (newData.child('vendedorUid').val() == $uid && newData.child('productoId').isString() && newData.child('cantidad').isNumber() && newData.child('cantidad').val() > 0 && newData.child('precioBase').isNumber() && newData.child('precioVenta').isNumber() && newData.child('totalCobrado').isNumber() && newData.child('gananciaVendedor').isNumber())"
+        }
+      }
+    },
+    "dev3dLiquidaciones": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      }
+    },
+    "dev3dMovimientos": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')"
+    },
     "gastos": {
       ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
       ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')"
@@ -34,6 +88,610 @@
     "backup": {
       ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
       ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')"
+    },
+    "dev3dCatalogoPublico": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$id": {
+        ".validate": "newData.hasChildren(['nombre','precio'])",
+        "nombre": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
+        },
+        "precio": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "descripcion": {
+          ".validate": "newData.isString() && newData.val().length <= 3000"
+        },
+        "categoria": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "imagen": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "wallapop": {
+          ".validate": "newData.isString() && newData.val().length <= 2000 && (newData.val() == '' || newData.val().matches(/^https:\\/\\/([a-zA-Z0-9-]+\\.)*wallapop\\.com(\\/[^ ]*)?$/))"
+        },
+        "imagenes": {
+          ".validate": "newData.hasChildren()",
+          "$index": {
+            ".validate": "$index.matches(/^[0-5]$/) && newData.isString() && newData.val().length <= 2000"
+          }
+        },
+        "colores": {
+          ".validate": "newData.hasChildren()",
+          "$index": {
+            ".validate": "$index.matches(/^([0-9]|[12][0-9])$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+          }
+        },
+        "estado": {
+          ".validate": "newData.val() == 'disponible' || newData.val() == 'bajo_pedido' || newData.val() == 'agotado'"
+        },
+        "plazo": {
+          ".validate": "newData.isString() && newData.val().length <= 150"
+        },
+        "personalizable": {
+          ".validate": "newData.isBoolean()"
+        },
+        "referencia": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        }
+      }
+    },
+    "dev3dCatalogoMayorista": {
+      ".read": "(auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')) || (auth != null && root.child('dev3dTiendas').child(auth.uid).child('rol').val() == 'tienda' && root.child('dev3dTiendas').child(auth.uid).child('activo').val() == true)",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$id": {
+        ".validate": "newData.hasChildren(['precio','minimo'])",
+        "precio": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "minimo": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 == 0"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "minimoTipo": {
+          ".validate": "newData.val() == 'color' || newData.val() == 'producto'"
+        }
+      }
+    },
+    "dev3dTiendas": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['rol','activo','nombre'])",
+        "rol": {
+          ".validate": "newData.val() == 'tienda'"
+        },
+        "activo": {
+          ".validate": "newData.isBoolean()"
+        },
+        "nombre": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 254",
+          ".write": "auth != null && auth.uid == $uid && root.child('dev3dTiendas').child($uid).child('rol').val() == 'tienda' && newData.isString() && newData.val() == auth.token.email"
+        }
+      }
+    },
+    "dev3dPedidos": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid && root.child('dev3dTiendas').child($uid).child('rol').val() == 'tienda'",
+        "$order": {
+          ".write": "auth != null && auth.uid == $uid && root.child('dev3dTiendas').child($uid).child('rol').val() == 'tienda' && root.child('dev3dTiendas').child($uid).child('activo').val() == true && !data.exists() && newData.exists() && newData.child('seguimiento/estado').val() == 'pendiente' && newData.child('seguimiento/nota').val() == '' && newData.child('seguimiento/actualizado').val() == newData.child('creado').val()",
+          ".validate": "newData.hasChildren(['tienda','contacto','grupos','creado','seguimiento']) && (data.exists() || newData.child('tienda').val() == root.child('dev3dTiendas').child($uid).child('nombre').val())",
+          "tienda": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150"
+          },
+          "creado": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() == now)"
+          },
+          "contacto": {
+            ".validate": "newData.hasChildren(['nombre','correo','telefono','comentarios'])",
+            "nombre": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150"
+            },
+            "correo": {
+              ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 254"
+            },
+            "telefono": {
+              ".validate": "newData.isString() && newData.val().length >= 7 && newData.val().length <= 30"
+            },
+            "comentarios": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "grupos": {
+            ".validate": "newData.hasChildren()",
+            "$index": {
+              ".validate": "$index.matches(/^([0-9]|[12][0-9])$/) && newData.hasChildren(['producto','nombre','referencia','color','cantidad','precio','minimo','plazo','lineas']) && (data.exists() || (root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).exists() && root.child('dev3dCatalogoMayorista').child(newData.child('producto').val()).exists() && root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('estado').val() != 'agotado' && newData.child('nombre').val() == root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('nombre').val() && newData.child('precio').val() == root.child('dev3dCatalogoMayorista').child(newData.child('producto').val()).child('precio').val() && newData.child('minimo').val() == root.child('dev3dCatalogoMayorista').child(newData.child('producto').val()).child('minimo').val() && (root.child('dev3dCatalogoMayorista').child(newData.child('producto').val()).child('minimoTipo').val() == 'producto' ? newData.child('minimoTipo').val() == 'producto' : (!newData.child('minimoTipo').exists() || newData.child('minimoTipo').val() == 'color')) && (newData.child('minimoTipo').val() == 'producto' ? ((newData.parent().child('0/producto').val() == newData.child('producto').val() ? newData.parent().child('0/cantidad').val() : 0) + (newData.parent().child('1/producto').val() == newData.child('producto').val() ? newData.parent().child('1/cantidad').val() : 0) + (newData.parent().child('2/producto').val() == newData.child('producto').val() ? newData.parent().child('2/cantidad').val() : 0) + (newData.parent().child('3/producto').val() == newData.child('producto').val() ? newData.parent().child('3/cantidad').val() : 0) + (newData.parent().child('4/producto').val() == newData.child('producto').val() ? newData.parent().child('4/cantidad').val() : 0) + (newData.parent().child('5/producto').val() == newData.child('producto').val() ? newData.parent().child('5/cantidad').val() : 0) + (newData.parent().child('6/producto').val() == newData.child('producto').val() ? newData.parent().child('6/cantidad').val() : 0) + (newData.parent().child('7/producto').val() == newData.child('producto').val() ? newData.parent().child('7/cantidad').val() : 0) + (newData.parent().child('8/producto').val() == newData.child('producto').val() ? newData.parent().child('8/cantidad').val() : 0) + (newData.parent().child('9/producto').val() == newData.child('producto').val() ? newData.parent().child('9/cantidad').val() : 0) + (newData.parent().child('10/producto').val() == newData.child('producto').val() ? newData.parent().child('10/cantidad').val() : 0) + (newData.parent().child('11/producto').val() == newData.child('producto').val() ? newData.parent().child('11/cantidad').val() : 0) + (newData.parent().child('12/producto').val() == newData.child('producto').val() ? newData.parent().child('12/cantidad').val() : 0) + (newData.parent().child('13/producto').val() == newData.child('producto').val() ? newData.parent().child('13/cantidad').val() : 0) + (newData.parent().child('14/producto').val() == newData.child('producto').val() ? newData.parent().child('14/cantidad').val() : 0) + (newData.parent().child('15/producto').val() == newData.child('producto').val() ? newData.parent().child('15/cantidad').val() : 0) + (newData.parent().child('16/producto').val() == newData.child('producto').val() ? newData.parent().child('16/cantidad').val() : 0) + (newData.parent().child('17/producto').val() == newData.child('producto').val() ? newData.parent().child('17/cantidad').val() : 0) + (newData.parent().child('18/producto').val() == newData.child('producto').val() ? newData.parent().child('18/cantidad').val() : 0) + (newData.parent().child('19/producto').val() == newData.child('producto').val() ? newData.parent().child('19/cantidad').val() : 0) + (newData.parent().child('20/producto').val() == newData.child('producto').val() ? newData.parent().child('20/cantidad').val() : 0) + (newData.parent().child('21/producto').val() == newData.child('producto').val() ? newData.parent().child('21/cantidad').val() : 0) + (newData.parent().child('22/producto').val() == newData.child('producto').val() ? newData.parent().child('22/cantidad').val() : 0) + (newData.parent().child('23/producto').val() == newData.child('producto').val() ? newData.parent().child('23/cantidad').val() : 0) + (newData.parent().child('24/producto').val() == newData.child('producto').val() ? newData.parent().child('24/cantidad').val() : 0) + (newData.parent().child('25/producto').val() == newData.child('producto').val() ? newData.parent().child('25/cantidad').val() : 0) + (newData.parent().child('26/producto').val() == newData.child('producto').val() ? newData.parent().child('26/cantidad').val() : 0) + (newData.parent().child('27/producto').val() == newData.child('producto').val() ? newData.parent().child('27/cantidad').val() : 0) + (newData.parent().child('28/producto').val() == newData.child('producto').val() ? newData.parent().child('28/cantidad').val() : 0) + (newData.parent().child('29/producto').val() == newData.child('producto').val() ? newData.parent().child('29/cantidad').val() : 0)) >= newData.child('minimo').val() : newData.child('cantidad').val() >= newData.child('minimo').val()) && newData.child('cantidad').val() == ((newData.child('lineas/0/cantidad').exists() ? newData.child('lineas/0/cantidad').val() : 0) + (newData.child('lineas/1/cantidad').exists() ? newData.child('lineas/1/cantidad').val() : 0) + (newData.child('lineas/2/cantidad').exists() ? newData.child('lineas/2/cantidad').val() : 0) + (newData.child('lineas/3/cantidad').exists() ? newData.child('lineas/3/cantidad').val() : 0) + (newData.child('lineas/4/cantidad').exists() ? newData.child('lineas/4/cantidad').val() : 0) + (newData.child('lineas/5/cantidad').exists() ? newData.child('lineas/5/cantidad').val() : 0) + (newData.child('lineas/6/cantidad').exists() ? newData.child('lineas/6/cantidad').val() : 0) + (newData.child('lineas/7/cantidad').exists() ? newData.child('lineas/7/cantidad').val() : 0) + (newData.child('lineas/8/cantidad').exists() ? newData.child('lineas/8/cantidad').val() : 0) + (newData.child('lineas/9/cantidad').exists() ? newData.child('lineas/9/cantidad').val() : 0) + (newData.child('lineas/10/cantidad').exists() ? newData.child('lineas/10/cantidad').val() : 0) + (newData.child('lineas/11/cantidad').exists() ? newData.child('lineas/11/cantidad').val() : 0) + (newData.child('lineas/12/cantidad').exists() ? newData.child('lineas/12/cantidad').val() : 0) + (newData.child('lineas/13/cantidad').exists() ? newData.child('lineas/13/cantidad').val() : 0) + (newData.child('lineas/14/cantidad').exists() ? newData.child('lineas/14/cantidad').val() : 0) + (newData.child('lineas/15/cantidad').exists() ? newData.child('lineas/15/cantidad').val() : 0) + (newData.child('lineas/16/cantidad').exists() ? newData.child('lineas/16/cantidad').val() : 0) + (newData.child('lineas/17/cantidad').exists() ? newData.child('lineas/17/cantidad').val() : 0) + (newData.child('lineas/18/cantidad').exists() ? newData.child('lineas/18/cantidad').val() : 0) + (newData.child('lineas/19/cantidad').exists() ? newData.child('lineas/19/cantidad').val() : 0) + (newData.child('lineas/20/cantidad').exists() ? newData.child('lineas/20/cantidad').val() : 0) + (newData.child('lineas/21/cantidad').exists() ? newData.child('lineas/21/cantidad').val() : 0) + (newData.child('lineas/22/cantidad').exists() ? newData.child('lineas/22/cantidad').val() : 0) + (newData.child('lineas/23/cantidad').exists() ? newData.child('lineas/23/cantidad').val() : 0) + (newData.child('lineas/24/cantidad').exists() ? newData.child('lineas/24/cantidad').val() : 0) + (newData.child('lineas/25/cantidad').exists() ? newData.child('lineas/25/cantidad').val() : 0) + (newData.child('lineas/26/cantidad').exists() ? newData.child('lineas/26/cantidad').val() : 0) + (newData.child('lineas/27/cantidad').exists() ? newData.child('lineas/27/cantidad').val() : 0) + (newData.child('lineas/28/cantidad').exists() ? newData.child('lineas/28/cantidad').val() : 0) + (newData.child('lineas/29/cantidad').exists() ? newData.child('lineas/29/cantidad').val() : 0)) && newData.child('referencia').val() == (root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('referencia').exists() && root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('referencia').val() != '' ? root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('referencia').val() : 'D3D-' + newData.child('producto').val()) && newData.child('plazo').val() == (root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('plazo').exists() && root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('plazo').val() != '' ? root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('plazo').val() : 'A confirmar') && (!root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores').exists() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/0').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/1').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/2').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/3').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/4').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/5').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/6').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/7').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/8').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/9').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/10').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/11').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/12').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/13').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/14').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/15').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/16').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/17').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/18').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/19').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/20').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/21').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/22').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/23').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/24').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/25').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/26').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/27').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/28').val() == newData.child('color').val() || root.child('dev3dCatalogoPublico').child(newData.child('producto').val()).child('colores/29').val() == newData.child('color').val())))",
+              "producto": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150"
+              },
+              "nombre": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150"
+              },
+              "referencia": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 160"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+              },
+              "cantidad": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 300000 && newData.val() % 1 == 0"
+              },
+              "precio": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "minimo": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 300000 && newData.val() % 1 == 0"
+              },
+              "minimoTipo": {
+                ".validate": "newData.val() == 'color' || newData.val() == 'producto'"
+              },
+              "plazo": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150"
+              },
+              "lineas": {
+                ".validate": "newData.hasChildren()",
+                "$index": {
+                  ".validate": "$index.matches(/^([0-9]|[12][0-9])$/) && newData.hasChildren(['cantidad','personalizacion','comentarios']) && (data.exists() || newData.child('personalizacion').val() == '' || root.child('dev3dCatalogoPublico').child(newData.parent().parent().child('producto').val()).child('personalizable').val() != false)",
+                  "cantidad": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000 && newData.val() % 1 == 0"
+                  },
+                  "personalizacion": {
+                    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
+                  },
+                  "comentarios": {
+                    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 500"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "seguimiento": {
+            ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com') && data.parent().exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['estado','actualizado','nota'])",
+            "estado": {
+              ".validate": "newData.val() == 'pendiente' || newData.val() == 'confirmado' || newData.val() == 'fabricacion' || newData.val() == 'enviado' || newData.val() == 'entregado' || newData.val() == 'cancelado'"
+            },
+            "actualizado": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "nota": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "dev3dPresupuestos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+        ".write": "auth != null && auth.uid == $uid && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+        "$id": {
+          ".validate": "newData.hasChildren(['nombre','actualizado','calculo'])",
+          "nombre": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "actualizado": {
+            ".validate": "newData.isNumber() && newData.val() == now"
+          },
+          "calculo": {
+            ".validate": "newData.hasChildren(['version','defaultsVersion','values','mode'])",
+            "version": {
+              ".validate": "newData.val() == 1"
+            },
+            "defaultsVersion": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "mode": {
+              ".validate": "newData.val() == 'manual'"
+            },
+            "wholesaleProfile": {
+              ".validate": "newData.val() == 'manual' || newData.val() == 'profit20' || newData.val() == 'profit25' || newData.val() == 'profit30' || newData.val() == 'profit40' || newData.val() == 'profit50' || newData.val() == 'simple' || newData.val() == 'personalized' || newData.val() == 'figure' || newData.val() == 'large' || newData.val() == 'complex'"
+            },
+            "materialTax": {
+              ".validate": "newData.hasChildren(['mode','rate'])",
+              "mode": {
+                ".validate": "newData.val() == 'auto' || newData.val() == 'keep' || newData.val() == 'deduct'"
+              },
+              "rate": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "values": {
+              ".validate": "newData.hasChildren([\"pieceName\",\"printerName\",\"quantity\",\"printDays\",\"printHours\",\"printMinutes\",\"printSeconds\",\"filamentDiameter\",\"gcodeMaterialType\",\"gcodeBrand\",\"gcodeMaterialPrice\",\"gcodeErrorFactor\",\"printerPowerKw\",\"electricityPrice\",\"operatorCount\",\"laborHours\",\"laborMinutes\",\"laborSeconds\",\"laborRate\",\"maintenancePercent\",\"profitPercent\",\"vatPercent\",\"partnerMarkupPercent\",\"saleChannel\",\"fixedPricing\",\"wholesaleProfit\",\"shopMargin\",\"targetPvp\",\"shopMinimum\",\"rateName\",\"referenceCost\",\"costBuffer\"])",
+              "pieceName": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printerName": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "quantity": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printDays": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printHours": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printMinutes": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printSeconds": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "filamentDiameter": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "gcodeMaterialType": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "gcodeBrand": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "gcodeMaterialPrice": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "gcodeErrorFactor": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "printerPowerKw": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "electricityPrice": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "operatorCount": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "laborHours": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "laborMinutes": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "laborSeconds": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "laborRate": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "maintenancePercent": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "profitPercent": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "vatPercent": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "partnerMarkupPercent": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "saleChannel": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "fixedPricing": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "wholesaleProfit": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "shopMargin": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "targetPvp": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "shopMinimum": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "rateName": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "referenceCost": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "costBuffer": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "materials": {
+              "$index": {
+                ".validate": "$index.matches(/^([0-9]|[1-9][0-9])$/) && newData.hasChildren(['name','brand','nozzle','layer','kg','factor','price','unit','priceVat','color'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length <= 150"
+                },
+                "brand": {
+                  ".validate": "newData.isString() && newData.val().length <= 150"
+                },
+                "nozzle": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "layer": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "kg": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "factor": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "price": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "unit": {
+                  ".validate": "newData.val() == 'kg' || newData.val() == 'g'"
+                },
+                "priceVat": {
+                  ".validate": "newData.val() == 'net' || newData.val() == 'gross'"
+                },
+                "color": {
+                  ".validate": "newData.isString() && newData.val().length <= 7"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "auxiliaryItems": {
+              "$index": {
+                ".validate": "$index.matches(/^([0-9]|[1-9][0-9])$/) && newData.hasChildren(['name','amount'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length <= 150"
+                },
+                "amount": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "dev3dProductoPresupuestos": {
+      ".read": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+      "$id": {
+        ".write": "auth != null && (auth.token.email == 'yoelmejias@outlook.es' || auth.token.email == 'irelandmorcillo@gmail.com')",
+        ".validate": "newData.hasChildren(['nombre','actualizado','calculo']) && newData.parent().parent().child('dev3dCatalogoPublico').child($id).exists()",
+        "nombre": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "actualizado": {
+          ".validate": "newData.isNumber() && newData.val() == now"
+        },
+        "calculo": {
+          ".validate": "newData.hasChildren(['version','defaultsVersion','values','mode'])",
+          "version": {
+            ".validate": "newData.val() == 1"
+          },
+          "defaultsVersion": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "mode": {
+            ".validate": "newData.val() == 'manual'"
+          },
+          "wholesaleProfile": {
+            ".validate": "newData.val() == 'manual' || newData.val() == 'profit20' || newData.val() == 'profit25' || newData.val() == 'profit30' || newData.val() == 'profit40' || newData.val() == 'profit50' || newData.val() == 'simple' || newData.val() == 'personalized' || newData.val() == 'figure' || newData.val() == 'large' || newData.val() == 'complex'"
+          },
+          "materialTax": {
+            ".validate": "newData.hasChildren(['mode','rate'])",
+            "mode": {
+              ".validate": "newData.val() == 'auto' || newData.val() == 'keep' || newData.val() == 'deduct'"
+            },
+            "rate": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "values": {
+            ".validate": "newData.hasChildren([\"pieceName\",\"printerName\",\"quantity\",\"printDays\",\"printHours\",\"printMinutes\",\"printSeconds\",\"filamentDiameter\",\"gcodeMaterialType\",\"gcodeBrand\",\"gcodeMaterialPrice\",\"gcodeErrorFactor\",\"printerPowerKw\",\"electricityPrice\",\"operatorCount\",\"laborHours\",\"laborMinutes\",\"laborSeconds\",\"laborRate\",\"maintenancePercent\",\"profitPercent\",\"vatPercent\",\"partnerMarkupPercent\",\"saleChannel\",\"fixedPricing\",\"wholesaleProfit\",\"shopMargin\",\"targetPvp\",\"shopMinimum\",\"rateName\",\"referenceCost\",\"costBuffer\"])",
+            "pieceName": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printerName": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "quantity": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printDays": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printHours": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printMinutes": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printSeconds": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "filamentDiameter": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "gcodeMaterialType": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "gcodeBrand": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "gcodeMaterialPrice": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "gcodeErrorFactor": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "printerPowerKw": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "electricityPrice": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "operatorCount": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "laborHours": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "laborMinutes": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "laborSeconds": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "laborRate": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "maintenancePercent": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "profitPercent": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "vatPercent": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "partnerMarkupPercent": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "saleChannel": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "fixedPricing": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "wholesaleProfit": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "shopMargin": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "targetPvp": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "shopMinimum": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "rateName": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "referenceCost": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "costBuffer": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "materials": {
+            "$index": {
+              ".validate": "$index.matches(/^([0-9]|[1-9][0-9])$/) && newData.hasChildren(['name','brand','nozzle','layer','kg','factor','price','unit','priceVat','color'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length <= 150"
+              },
+              "brand": {
+                ".validate": "newData.isString() && newData.val().length <= 150"
+              },
+              "nozzle": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "layer": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "kg": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "factor": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "price": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "unit": {
+                ".validate": "newData.val() == 'kg' || newData.val() == 'g'"
+              },
+              "priceVat": {
+                ".validate": "newData.val() == 'net' || newData.val() == 'gross'"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().length <= 7"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "auxiliaryItems": {
+            "$index": {
+              ".validate": "$index.matches(/^([0-9]|[1-9][0-9])$/) && newData.hasChildren(['name','amount'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length <= 150"
+              },
+              "amount": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

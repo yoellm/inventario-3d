@@ -102,6 +102,7 @@
   <link rel="stylesheet" href="pages-modern.css">
   <link rel="stylesheet" href="theme-dark.css">
   <link rel="stylesheet" href="analytics-modern.css">
+  <link rel="stylesheet" href="audit.css">
 </head>
 <body class="secondary-page logs-page">
   <header class="app-header">
@@ -117,6 +118,7 @@
     <a href="stock.html">Stock</a>
     <a href="novedades.html">Novedades</a>
     <a class="nav-admin-only" href="ventas-propias.html">Mis ventas</a>
+    <a class="nav-admin-only" href="dev3d-studio/index.html">DEV3D Studio</a>
     <a href="estadisticas.html">Estadísticas</a>
     <a class="active" href="logs.html">Movimientos</a>
     <a href="gastos.html">Finanzas</a>
@@ -192,6 +194,10 @@
           <option value="producto-creado">Producto creado</option>
           <option value="producto-editado">Producto editado</option>
           <option value="producto-borrado">Producto borrado</option>
+          <option value="producto-oculto-index">Producto ocultado</option>
+          <option value="producto-visible-index">Producto mostrado</option>
+          <option value="foto-subida">Fotografía actualizada</option>
+          <option value="foto-borrada">Fotografía eliminada</option>
           <option value="gasto-creado">Gasto creado</option>
           <option value="gasto-editado">Gasto editado</option>
           <option value="gasto-borrado">Gasto borrado</option>
@@ -207,6 +213,7 @@
 
       <div class="quick-filters">
   <button id="quick-all" class="gray active-filter" onclick="setQuickFilter('todos', this)">Todos</button>
+  <button class="gray" onclick="setQuickFilter('cambios-group', this)">Cambios</button>
   <button class="gray" onclick="setQuickFilter('usuario-conectado', this)">Conexiones</button>
   <button class="cyan" onclick="setQuickFilter('consulta-producto', this)">Consultas</button>
   <button class="green" onclick="setQuickFilter('venta', this)">Ventas</button>
@@ -262,7 +269,7 @@
       </div>
 
       <div id="logCount">0 movimientos encontrados</div>
-      <div class="small-note">La columna “Movimiento” muestra unidades, nuevo precio, stock final o gasto según el tipo. Las columnas económicas solo se rellenan en ventas y correcciones.</div>
+      <div class="small-note">En «Cambios y detalles» puedes comparar los valores anteriores y nuevos. Los registros antiguos pueden no conservar el valor anterior. Las columnas económicas solo se rellenan en ventas y correcciones.</div>
 
       <div class="tabla-wrap">
         <table class="log-table">
@@ -272,6 +279,7 @@
               <th onclick="ordenarPor('tipo')">Tipo ⬍</th>
               <th onclick="ordenarPor('producto')">Producto / concepto ⬍</th>
               <th onclick="ordenarPor('cantidad')">Movimiento ⬍</th>
+              <th>Cambios y detalles</th>
               <th onclick="ordenarPor('usuario')">Usuario ⬍</th>
               <th onclick="ordenarPor('bea')">Yoel ⬍</th>
               <th onclick="ordenarPor('laura')">Cobrado ⬍</th>
@@ -279,7 +287,6 @@
               <th onclick="ordenarPor('ip')">IP ⬍</th>
               <th onclick="ordenarPor('dispositivo')">Dispositivo ⬍</th>
               <th>Acción</th>
-              <th>Detalles</th>
             </tr>
           </thead>
           <tbody id="tablaLogs"></tbody>
@@ -290,6 +297,7 @@
 
   <script src="firebase-config.js" defer></script>
   <script src="app-bootstrap.js" defer></script>
+  <script src="audit.js" defer></script>
   <script src="logs.js" defer></script>
   <script src="pwa-register.js" defer></script>
 </body>

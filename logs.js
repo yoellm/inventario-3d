@@ -24,6 +24,28 @@
       'backup-creado', 'backup-restaurado',
       'liquidacion-cerrada', 'reset-completo', 'usuario-conectado'
     ]);
+    const TIPOS_EDICION = new Set(['stock-anadido', 'stock-modificado', 'proximo-modificado',
+      'precio-laura', 'precio-laura-global', 'producto-editado', 'producto-creado', 'producto-borrado',
+      'producto-oculto-index', 'producto-visible-index', 'foto-subida', 'foto-borrada', 'gasto-editado']);
+    const audit = window.INVENTARIO_AUDIT;
+
+    function cambiosHtml(log) {
+      const entries = audit.entradas(log);
+      if (!entries.length) return TIPOS_EDICION.has(log.tipo)
+        ? '<p class="audit-unavailable">Este registro antiguo no incluye una comparación de campos. Consulta sus detalles; si no indican el valor anterior, no se puede recuperar.</p>' : '';
+      const valueHtml = (campo, value) => {
+        const text = escaparHtml(audit.formatear(campo, value));
+        if (campo === 'imagen' && /^https?:\/\//i.test(String(value || ''))) {
+          return `<a href="${escaparHtml(value)}" target="_blank" rel="noopener noreferrer">${text}: ver foto</a>`;
+        }
+        return text;
+      };
+      return `<div class="audit-changes" aria-label="Valores anteriores y nuevos">${entries.map(([campo, cambio]) => `
+        <div class="audit-change"><strong>${escaparHtml(audit.campos[campo][0])}</strong>
+          <span class="audit-before"><small>Antes</small>${valueHtml(campo, cambio.antes)}</span>
+          <span class="audit-after"><small>Después</small>${valueHtml(campo, cambio.despues)}</span>
+        </div>`).join('')}</div>`;
+    }
 
 function tipoClase(tipo){
   switch(tipo){
@@ -45,7 +67,11 @@ function tipoClase(tipo){
     case 'precio-laura-global':
     case 'producto-creado':
     case 'producto-editado':
-    case 'producto-borrado': return ['tipo-precio','log-tipico'];
+    case 'producto-borrado':
+    case 'producto-oculto-index':
+    case 'producto-visible-index':
+    case 'foto-subida':
+    case 'foto-borrada': return ['tipo-precio','log-tipico'];
     case 'gasto-creado':
     case 'gasto-editado':
     case 'gasto-borrado': return ['tipo-stock','log-tipico'];
@@ -81,7 +107,8 @@ function tipoClase(tipo){
       if (['venta-propia', 'eliminacion-venta-propia'].includes(log?.tipo)) {
         const precioPropio = Number(log?.precioVentaPropia ?? log?.precioyoel ?? 0);
         const totalPropio = Number(log?.totalVentaPropia ?? log?.totalyoel ?? log?.totalLaura ?? (precioPropio * cantidad));
-        return { bea: totalPropio, laura: totalPropio, margen: 0 };
+        const cobrado = Number(log?.totalCobrado ?? totalPropio);
+        return { bea: totalPropio, laura: cobrado, margen: cobrado - totalPropio };
       }
 
       const beaDirect = Number(log?.precioyoel ?? log?.totalyoel ?? log?.precioBea ?? log?.totalBea ?? 0);
@@ -110,6 +137,7 @@ function tipoClase(tipo){
     }
 
     function describirMovimiento(log) {
+      if (audit.entradas(log).length) return audit.texto(log);
       const valor = Number(log?.cantidad || 0);
       switch (log?.tipo) {
         case 'venta':
@@ -201,7 +229,7 @@ function tipoClase(tipo){
       const ventas = logs.filter(l => TIPOS_VENTA_POSITIVA.has(l.tipo)).length;
       const reservas = logs.filter(l => l.tipo === 'reserva' || l.tipo === 'cancelacion-reserva').length;
       const stock = logs.filter(l => ['stock-anadido','stock-modificado','proximo-modificado'].includes(l.tipo)).length;
-      const precios = logs.filter(l => ['precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado'].includes(l.tipo)).length;
+      const precios = logs.filter(l => ['precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado','foto-subida','foto-borrada','producto-oculto-index','producto-visible-index'].includes(l.tipo)).length;
       const backups = logs.filter(l => ['backup-creado','backup-restaurado'].includes(l.tipo)).length;
       const gastos = logs.filter(l => ['gasto-creado','gasto-editado','gasto-borrado'].includes(l.tipo)).length;
       const resets = logs.filter(l => ['liquidacion-cerrada','reset-completo'].includes(l.tipo)).length;
@@ -221,10 +249,11 @@ function tipoClase(tipo){
 
     function coincideQuickFilter(log){
       if (quickFilterActual === 'todos') return true;
+      if (quickFilterActual === 'cambios-group') return audit.entradas(log).length > 0 || TIPOS_EDICION.has(log.tipo);
       if (quickFilterActual === 'venta') return ['venta','venta-desde-reserva'].includes(log.tipo);
       if (quickFilterActual === 'ventas-propias-group') return ['venta-propia','eliminacion-venta-propia'].includes(log.tipo);
       if (quickFilterActual === 'stock-group') return ['stock-anadido','stock-modificado','proximo-modificado'].includes(log.tipo);
-      if (quickFilterActual === 'precio-group') return ['precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado'].includes(log.tipo);
+      if (quickFilterActual === 'precio-group') return ['precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado','foto-subida','foto-borrada','producto-oculto-index','producto-visible-index'].includes(log.tipo);
       if (quickFilterActual === 'backup-group') return ['backup-creado','backup-restaurado'].includes(log.tipo);
       if (quickFilterActual === 'gastos-group') return ['gasto-creado','gasto-editado','gasto-borrado'].includes(log.tipo);
       return log.tipo === quickFilterActual;
@@ -324,7 +353,7 @@ function tipoClase(tipo){
         const productoUrl = permiteEnlaceProducto(log) ? `index.html?editId=${encodeURIComponent(log.productoId)}` : '';
         const venta = ventaFirmada(log);
         const cantidadRectificada = ['venta', 'venta-desde-reserva'].includes(log.tipo) ? cantidadRectificadaDeVenta(log) : 0;
-        const estadoCorreccion = log.anulada || cantidadRectificada >= Number(log.cantidad || 0)
+        const estadoCorreccion = TIPOS_VENTA_POSITIVA.has(log.tipo) && (log.anulada || cantidadRectificada >= Number(log.cantidad || 0))
           ? ' · CORREGIDA'
           : cantidadRectificada > 0 ? ' · CORREGIDA PARCIAL' : '';
         const tipoTexto = `${String(log.tipo || '').replace(/-/g,' ').toUpperCase()}${estadoCorreccion}`;
@@ -334,20 +363,22 @@ function tipoClase(tipo){
             <td>${escaparHtml(log.fecha || '')}</td>
             <td><span class="log-tipo ${claseTipo}">${escaparHtml(tipoTexto)}</span></td>
             <td style="text-align:left">${escaparHtml(log.productoNombre || '')}</td>
-            <td class="movement-value">${escaparHtml(describirMovimiento(log))}</td>
+            <td class="movement-value">${escaparHtml(audit.entradas(log).length ? `${audit.entradas(log).length} ${audit.entradas(log).length === 1 ? 'campo registrado' : 'campos registrados'}` : describirMovimiento(log))}</td>
+            <td class="audit-details">${cambiosHtml(log)}${log.detalles ? `<p>${escaparHtml(log.detalles)}</p>` : ''}</td>
             <td>${escaparHtml(log.usuario || '')}</td>
-            <td class="money-bea">${venta ? euro(venta.paraYoel) : '—'}</td>
-            <td class="money-laura">${venta ? euro(venta.cobrado) : '—'}</td>
-            <td class="money-margin">${venta ? euro(venta.margen) : '—'}</td>
+            <td class="money-bea${venta ? '' : ' audit-not-money'}">${venta ? euro(venta.paraYoel) : '—'}</td>
+            <td class="money-laura${venta ? '' : ' audit-not-money'}">${venta ? euro(venta.cobrado) : '—'}</td>
+            <td class="money-margin${venta ? '' : ' audit-not-money'}">${venta ? euro(venta.margen) : '—'}</td>
             <td>${escaparHtml(log.ip || '—')}</td>
             <td>${escaparHtml(log.dispositivoResumen || '—')}</td>
             <td>${accionesLog(log, productoUrl)}</td>
-            <td style="text-align:left;font-size:11px">${escaparHtml(log.detalles || '')}</td>
           </tr>
         `;
       }
 
       tabla.innerHTML = html;
+      const labels = ['Fecha', 'Tipo', 'Producto / concepto', 'Movimiento', 'Cambios y detalles', 'Usuario', 'Yoel', 'Cobrado', 'Margen', 'IP', 'Dispositivo', 'Acción'];
+      tabla.querySelectorAll('tr').forEach(row => [...row.cells].forEach((cell, index) => cell.dataset.label = labels[index]));
       count.textContent = `${logs.length} movimientos encontrados`;
     }
 
@@ -359,7 +390,7 @@ function tipoClase(tipo){
     window.setQuickFilter = (tipo, btn) => {
       quickFilterActual = tipo;
       refrescarQuickButtons(btn);
-if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','reserva','cancelacion-reserva','eliminacion-venta','venta-propia','eliminacion-venta-propia','backup-creado','backup-restaurado','stock-anadido','stock-modificado','proximo-modificado','precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado','gasto-creado','gasto-editado','gasto-borrado','liquidacion-cerrada','reset-completo','todos'].includes(tipo)) {
+if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','reserva','cancelacion-reserva','eliminacion-venta','venta-propia','eliminacion-venta-propia','backup-creado','backup-restaurado','stock-anadido','stock-modificado','proximo-modificado','precio-laura','precio-laura-global','producto-creado','producto-editado','producto-borrado','foto-subida','foto-borrada','producto-oculto-index','producto-visible-index','gasto-creado','gasto-editado','gasto-borrado','liquidacion-cerrada','reset-completo','todos'].includes(tipo)) {
         document.getElementById('logTipo').value = tipo === 'todos' ? 'todos' : tipo;
       } else {
         document.getElementById('logTipo').value = 'todos';
@@ -390,6 +421,7 @@ if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','rese
           safeLower(log.productoNombre).includes(texto) ||
           safeLower(log.usuario).includes(texto) ||
           safeLower(log.detalles).includes(texto) ||
+          safeLower(audit.texto(log)).includes(texto) ||
           safeLower(log.tipo).includes(texto) ||
           safeLower(log.ip).includes(texto) ||
           safeLower(log.dispositivoResumen).includes(texto);
@@ -524,7 +556,7 @@ if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','rese
         ]);
       });
 
-      const csv = filas.map(f => f.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\\n');
+      const csv = filas.map(f => f.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -576,7 +608,7 @@ if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','rese
         const timestamp = Number(raw.timestamp || 0);
         if (!timestamp) return;
         const fechaObj = new Date(timestamp);
-        const fechaYmd = fechaObj.toISOString().split('T')[0];
+        const fechaYmd = `${fechaObj.getFullYear()}-${String(fechaObj.getMonth() + 1).padStart(2, '0')}-${String(fechaObj.getDate()).padStart(2, '0')}`;
         const importes = extraerImportes(raw);
 
         nuevosLogs.push({

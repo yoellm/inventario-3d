@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050506">
+  <meta name="description" content="Gestión de productos, inventario, ventas y estadísticas multi-vendedor de DEV3D Studio">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DEV3D Studio">
+  <title>DEV3D Studio · Gestión</title>
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="DEV3D Studio">
+      <img src="logo.png" alt="Logo de DEV3D Studio">
+      <span><strong>DEV3D</strong><small>STUDIO · GESTIÓN</small></span>
+    </a>
+    <div id="headerActions" class="header-actions hidden">
+      <span id="headerUser"></span>
+      <a class="admin-only hidden" href="../index.html">Mundo Azul</a>
+      <button type="button" id="logoutButton">Salir</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="loginPanel" class="panel login-panel">
+      <div class="section-heading">
+        <span class="eyebrow">ACCESO PRIVADO</span>
+        <h1>Entrar en DEV3D Studio</h1>
+        <p>Cada vendedor debe entrar con su propio usuario para que sus ventas y ganancias queden separadas.</p>
+      </div>
+      <div class="login-form">
+        <label><span>Correo electrónico</span><input id="loginEmail" type="email" autocomplete="username"></label>
+        <label><span>Contraseña</span><input id="loginPassword" type="password" autocomplete="current-password"></label>
+        <button id="loginButton" type="button">Entrar</button>
+      </div>
+      <p id="loginMessage" class="form-message"></p>
+    </section>
+
+    <div id="app" class="hidden">
+      <div id="accessNotice" class="access-notice hidden" role="alert">
+        <strong>Falta activar el acceso a los datos de DEV3D.</strong>
+        <span>La sesión es correcta, pero deben publicarse las reglas incluidas en <code>database.rules.json</code>.</span>
+      </div>
+      <nav class="app-nav" aria-label="Secciones de DEV3D Studio">
+        <button type="button" class="active" data-view-target="dashboardView">Resumen</button>
+        <button type="button" data-view-target="inventoryView">Productos y stock</button>
+        <button type="button" data-view-target="salesView">Ventas</button>
+        <button type="button" data-view-target="statisticsView">Estadísticas</button>
+        <button type="button" class="admin-only hidden" data-view-target="teamView">Vendedores</button>
+      </nav>
+
+      <section id="dashboardView" class="app-view active">
+        <section class="hero">
+          <div>
+            <span id="roleEyebrow" class="eyebrow">VENDEDOR</span>
+            <h1 id="welcomeTitle">Tu panel</h1>
+            <p>Gestiona productos, inventario y ventas desde DEV3D Studio. El stock es común con Mundo Azul, pero las ventas y ganancias están separadas por usuario.</p>
+          </div>
+          <span id="connectionBadge" class="connection online">En línea</span>
+        </section>
+
+        <section class="kpi-grid" aria-label="Resumen de ventas pendientes">
+          <article class="kpi"><span id="unitsKpiLabel">Unidades pendientes</span><strong id="ownUnits">0</strong></article>
+          <article class="kpi accent"><span>Total cobrado</span><strong id="ownRevenue">0,00 €</strong></article>
+          <article class="kpi"><span>Para DEV3D Studio</span><strong id="ownCompany">0,00 €</strong></article>
+          <article class="kpi profit"><span id="profitKpiLabel">Tu ganancia</span><strong id="ownProfit">0,00 €</strong></article>
+        </section>
+
+        <section class="overview-grid">
+          <article class="overview-card"><span>Productos registrados</span><strong id="overviewProducts">0</strong><button type="button" data-open-view="inventoryView">Revisar inventario</button></article>
+          <article class="overview-card"><span>Unidades disponibles</span><strong id="overviewStock">0</strong><button type="button" data-open-view="inventoryView">Ver stock</button></article>
+          <article class="overview-card warning"><span>Stock bajo</span><strong id="overviewLowStock">0</strong><button type="button" data-open-view="inventoryView" data-stock-filter="bajo">Revisar</button></article>
+          <article class="overview-card danger"><span>Agotados</span><strong id="overviewOutStock">0</strong><button type="button" data-open-view="inventoryView" data-stock-filter="agotados">Revisar</button></article>
+        </section>
+
+        <section class="panel dashboard-actions">
+          <div class="section-heading"><span class="eyebrow">ACCESOS RÁPIDOS</span><h2>¿Qué quieres hacer?</h2></div>
+          <div class="quick-actions">
+            <button type="button" data-open-view="salesView">Registrar una venta</button>
+            <button type="button" data-open-view="inventoryView">Consultar inventario</button>
+            <button type="button" data-open-view="statisticsView">Ver estadísticas</button>
+            <button type="button" id="quickNewProduct" class="admin-only hidden">Crear producto</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="inventoryView" class="app-view hidden">
+        <section class="page-heading">
+          <div><span class="eyebrow">INVENTARIO COMPARTIDO</span><h1>Productos y stock</h1><p>Los cambios de existencias se reflejan también en Mundo Azul.</p></div>
+          <button id="newProductButton" type="button" class="admin-only hidden">Nuevo producto</button>
+        </section>
+        <section class="inventory-kpis">
+          <article><span>Productos</span><strong id="inventoryProducts">0</strong></article>
+          <article><span>Unidades</span><strong id="inventoryStock">0</strong></article>
+          <article class="warning"><span>Stock bajo</span><strong id="inventoryLow">0</strong></article>
+          <article class="danger"><span>Agotados</span><strong id="inventoryOut">0</strong></article>
+        </section>
+        <section class="panel">
+          <div class="management-toolbar">
+            <label><span>Buscar producto</span><input id="inventorySearch" type="search" placeholder="Nombre…" autocomplete="off"></label>
+            <label><span>Disponibilidad</span><select id="inventoryFilter"><option value="todos">Todos</option><option value="disponibles">Con stock</option><option value="bajo">Stock bajo</option><option value="agotados">Agotados</option><option value="encargo">Por encargo</option></select></label>
+            <label><span>Ordenar</span><select id="inventoryOrder"><option value="nombre">Nombre A → Z</option><option value="stock-asc">Menos stock</option><option value="stock-desc">Más stock</option><option value="precio-asc">Precio base ↑</option><option value="precio-desc">Precio base ↓</option></select></label>
+          </div>
+          <div id="inventoryTableWrap" class="table-wrap hidden">
+            <table class="inventory-table"><thead><tr><th>Producto</th><th>Estado</th><th>Stock</th><th>Próximo</th><th>Precio base</th><th>Precio predeterminado</th><th>Modalidad</th><th class="admin-only hidden">Acciones</th></tr></thead><tbody id="inventoryTable"></tbody></table>
+          </div>
+          <div id="inventoryEmpty" class="empty">No hay productos para mostrar.</div>
+        </section>
+      </section>
+
+      <section id="salesView" class="app-view hidden">
+        <section class="page-heading"><div><span class="eyebrow">VENTAS</span><h1>Registrar y revisar ventas</h1><p>Cada operación queda asignada al usuario conectado.</p></div></section>
+        <section class="panel inventory-panel">
+          <div class="section-heading inventory-heading">
+            <div><span class="eyebrow">CATÁLOGO DE VENTA</span><h2>Registrar una venta</h2><p>Cada venta descuenta el stock común y calcula automáticamente el reparto.</p></div>
+            <span id="productCount" class="result-count">0 productos</span>
+          </div>
+          <div class="inventory-toolbar">
+            <label><span>Buscar producto</span><input id="productSearch" type="search" placeholder="Nombre…" autocomplete="off"></label>
+            <label><span>Forma de cobro</span><select id="paymentMethod"><option value="efectivo">Efectivo</option><option value="bizum">Bizum</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></label>
+          </div>
+          <div id="productGrid" class="product-grid" aria-live="polite"></div>
+          <div id="productEmpty" class="empty hidden">No hay productos que coincidan con la búsqueda.</div>
+        </section>
+
+        <section class="panel sales-panel">
+          <div class="section-heading"><span class="eyebrow">TU HISTORIAL</span><h2>Ventas registradas</h2><p>Consulta ventas pendientes, liquidadas y corregidas.</p></div>
+          <div id="ownSalesTableWrap" class="table-wrap hidden"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Uds.</th><th>Precio</th><th>Cobrado</th><th>Ganancia</th><th>Cobro</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="ownSalesTable"></tbody></table></div>
+          <div id="ownSalesEmpty" class="empty">Todavía no has registrado ventas.</div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading"><span class="eyebrow">TUS LIQUIDACIONES</span><h2>Ganancias entregadas</h2></div>
+          <div id="ownSettlementsTableWrap" class="table-wrap hidden"><table><thead><tr><th>Fecha</th><th>Unidades</th><th>Total vendido</th><th>Para DEV3D</th><th>Tu ganancia</th></tr></thead><tbody id="ownSettlementsTable"></tbody></table></div>
+          <div id="ownSettlementsEmpty" class="empty">Todavía no tienes liquidaciones.</div>
+        </section>
+      </section>
+
+      <section id="statisticsView" class="app-view hidden">
+        <section class="page-heading"><div><span class="eyebrow">ANÁLISIS</span><h1>Estadísticas de ventas</h1><p>Analiza resultados por fechas, productos y vendedores.</p></div></section>
+        <section class="panel statistics-filters">
+          <label><span>Desde</span><input id="statsFrom" type="date"></label>
+          <label><span>Hasta</span><input id="statsTo" type="date"></label>
+          <label class="admin-only hidden"><span>Vendedor</span><select id="statsSeller"><option value="todos">Todos los vendedores</option></select></label>
+          <button id="clearStatsFilters" type="button" class="secondary">Limpiar</button>
+        </section>
+        <section class="stats-kpis">
+          <article><span>Unidades vendidas</span><strong id="statsUnits">0</strong></article>
+          <article><span>Total cobrado</span><strong id="statsRevenue">0,00 €</strong></article>
+          <article><span>Para DEV3D</span><strong id="statsCompany">0,00 €</strong></article>
+          <article class="profit"><span>Ganancia vendedores</span><strong id="statsProfit">0,00 €</strong></article>
+          <article><span>Venta media</span><strong id="statsAverage">0,00 €</strong></article>
+        </section>
+        <section class="analytics-grid">
+          <article class="panel"><div class="section-heading"><span class="eyebrow">EVOLUCIÓN</span><h2>Ventas por día</h2></div><div id="dailySalesChart" class="bar-chart"></div><div id="dailySalesEmpty" class="empty">No hay ventas en este periodo.</div></article>
+          <article class="panel"><div class="section-heading"><span class="eyebrow">FORMAS DE COBRO</span><h2>Distribución</h2></div><div id="paymentStats" class="distribution-list"></div></article>
+        </section>
+        <section class="panel"><div class="section-heading"><span class="eyebrow">PRODUCTOS</span><h2>Ranking de ventas</h2></div><div id="productRankingWrap" class="table-wrap hidden"><table><thead><tr><th>Pos.</th><th>Producto</th><th>Unidades</th><th>Cobrado</th><th>Para DEV3D</th><th>Ganancia</th></tr></thead><tbody id="productRanking"></tbody></table></div><div id="productRankingEmpty" class="empty">No hay ventas para elaborar el ranking.</div></section>
+        <section class="panel admin-only hidden" id="sellerRankingPanel"><div class="section-heading"><span class="eyebrow">EQUIPO</span><h2>Resultados por vendedor</h2></div><div id="sellerRankingWrap" class="table-wrap hidden"><table><thead><tr><th>Vendedor</th><th>Unidades</th><th>Cobrado</th><th>Para DEV3D</th><th>Ganancia</th></tr></thead><tbody id="sellerRanking"></tbody></table></div><div id="sellerRankingEmpty" class="empty">No hay ventas de vendedores.</div></section>
+      </section>
+
+      <section id="teamView" class="app-view admin-area hidden">
+        <section class="panel admin-panel">
+          <div class="section-heading">
+            <span class="eyebrow">ADMINISTRACIÓN</span>
+            <h2>Vendedores</h2>
+            <p>Crea un acceso independiente para cada persona. Sus ventas y ganancias se calcularán por separado.</p>
+          </div>
+          <div class="seller-create-form">
+            <label><span>Nombre *</span><input id="sellerName" maxlength="80" placeholder="Nombre del vendedor"></label>
+            <label><span>Correo *</span><input id="sellerEmail" type="email" autocomplete="off"></label>
+            <label><span>Contraseña inicial *</span><input id="sellerPassword" type="password" minlength="6" autocomplete="new-password"></label>
+            <button id="createSellerButton" type="button">Crear vendedor</button>
+          </div>
+          <p class="admin-note">La contraseña debe tener al menos 6 caracteres. Si un usuario ya existe en Firebase, puedes vincularlo con su UID.</p>
+          <div class="existing-user-form">
+            <label><span>UID existente</span><input id="existingSellerUid" maxlength="128" placeholder="UID de Firebase Authentication"></label>
+            <label><span>Nombre *</span><input id="existingSellerName" maxlength="80"></label>
+            <label><span>Correo *</span><input id="existingSellerEmail" type="email"></label>
+            <button id="linkSellerButton" type="button" class="secondary">Vincular usuario</button>
+          </div>
+          <div id="sellerGrid" class="seller-grid"></div>
+        </section>
+
+        <section id="adminSellerDetail" class="panel hidden">
+          <div class="detail-heading">
+            <div><span class="eyebrow">DETALLE DEL VENDEDOR</span><h2 id="adminSellerTitle"></h2></div>
+            <button id="hideSellerDetailButton" type="button" class="secondary">Ocultar</button>
+          </div>
+          <div id="adminSalesTableWrap" class="table-wrap hidden">
+            <table><thead><tr><th>Fecha</th><th>Producto</th><th>Uds.</th><th>Precio</th><th>Cobrado</th><th>Ganancia</th><th>Cobro</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="adminSalesTable"></tbody></table>
+          </div>
+          <div id="adminSalesEmpty" class="empty">Este vendedor todavía no tiene ventas.</div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading"><span class="eyebrow">LIQUIDACIONES</span><h2>Historial por vendedor</h2></div>
+          <div id="settlementsTableWrap" class="table-wrap hidden">
+            <table><thead><tr><th>Fecha</th><th>Vendedor</th><th>Uds.</th><th>Cobrado</th><th>Para DEV3D</th><th>Ganancia pagada</th></tr></thead><tbody id="settlementsTable"></tbody></table>
+          </div>
+          <div id="settlementsEmpty" class="empty">Todavía no hay liquidaciones.</div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <section class="modal-card product-modal-card">
+      <div class="modal-heading"><div><span class="eyebrow">PRODUCTO</span><h2 id="productModalTitle">Nuevo producto</h2></div><button type="button" class="secondary product-modal-cancel">Cerrar</button></div>
+      <div class="product-form-grid">
+        <label class="wide"><span>Nombre *</span><input id="manageProductName" maxlength="100"></label>
+        <label><span>Stock actual</span><input id="manageProductStock" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label><span>Próximo stock</span><input id="manageProductUpcoming" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label><span>Precio base DEV3D *</span><input id="manageProductBase" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label><span>Precio predeterminado *</span><input id="manageProductDefault" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="wide"><span>Fotografía</span><input id="manageProductImage" type="file" accept="image/*"><small id="manageProductImageHelp">Opcional. Se conservará la imagen actual al editar.</small></label>
+        <label class="toggle-field wide"><input id="manageProductOrder" type="checkbox"><span><strong>Disponible por encargo</strong><small>Permite identificar productos que pueden fabricarse aunque no haya stock.</small></span></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="secondary product-modal-cancel">Cancelar</button><button id="saveProductButton" type="button">Crear producto</button></div>
+    </section>
+  </div>
+
+  <div id="priceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <section class="modal-card">
+      <h2 id="priceModalTitle">Editar tu precio</h2>
+      <p id="priceModalMessage"></p>
+      <label><span>Tu precio de venta *</span><input id="sellerPriceInput" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <div class="modal-actions"><button type="button" class="secondary modal-cancel">Cancelar</button><button id="savePriceButton" type="button">Guardar precio</button></div>
+    </section>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <section class="modal-card">
+      <h2 id="confirmTitle"></h2><p id="confirmMessage"></p>
+      <label id="reasonField" class="hidden"><span>Motivo de la corrección *</span><textarea id="correctionReason" maxlength="300" rows="3" placeholder="Explica por qué se corrige la venta"></textarea></label>
+      <div class="modal-actions"><button type="button" class="secondary modal-cancel">Cancelar</button><button id="confirmButton" type="button">Confirmar</button></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="../firebase-config.js" defer></script>
+  <script src="../app-bootstrap.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="pwa.js" defer></script>
+</body>
+</html>

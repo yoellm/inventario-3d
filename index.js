@@ -300,11 +300,9 @@ window.subirFotoRapidaDesdeArchivo = async (id, file) => {
     const producto = productos[id];
     const imagenUrl = await subirImagenProducto(file, producto?.nombre || 'producto');
 
-    await update(ref(db, 'productos/' + id), { imagen: imagenUrl });
-    productos[id].imagen = imagenUrl;
+    await guardarCambioProducto(id, { imagen: imagenUrl }, 'foto-subida', 0, 'Fotografía actualizada');
 
     await syncProductoPublico(id, productos[id]);
-    await guardarLog('foto-subida', id, producto?.nombre || '', 0, currentUser?.email || '', 'Foto actualizada');
 
     programarRender();
     showToast('✅ Foto subida correctamente', 'success');
@@ -351,14 +349,9 @@ window.borrarFotoProducto = async (id) => {
       danger: true,
       onConfirm: async () => {
         try {
-          await update(ref(db, 'productos/' + id), {
-            imagen: ''
-          });
-
-          productos[id].imagen = '';
+          await guardarCambioProducto(id, { imagen: '' }, 'foto-borrada');
 
           await syncProductoPublico(id, productos[id]);
-          await guardarLog('foto-borrada', id, p.nombre, 0, currentUser.email);
 
           programarRender();
           showToast('✅ Foto eliminada', 'success');
@@ -741,6 +734,49 @@ window.guardarLog = async (tipo, productoId, productoNombre, cantidad, usuario, 
   await push(logsRef, logData);
 };
 
+// Persist the requested fields and their audit records in the same database write.
+// Read the previous values from Firebase, rather than from a possibly stale form.
+async function guardarCambiosProductos(operaciones) {
+  if (!navigator.onLine) throw new Error('Necesitas conexión para guardar cambios.');
+  const ip = await obtenerIP();
+  const snapshots = await Promise.all(operaciones.map(op => get(ref(db, `productos/${op.id}`))));
+  const updates = {};
+  const resultados = operaciones.map((op, index) => {
+    const antes = snapshots[index].val();
+    if (!antes && !op.crear) throw new Error('El producto ya no existe. Actualiza el inventario.');
+    const datos = typeof op.datos === 'function' ? op.datos(antes) : op.datos;
+    const despues = op.eliminar ? null : { ...(antes || {}), ...datos };
+    const campos = op.crear || op.eliminar ? Object.keys(antes || datos) : Object.keys(datos);
+    const cambios = window.INVENTARIO_AUDIT.comparar(antes, despues, campos);
+    if (!Object.keys(cambios).length) return { antes, despues };
+    if (op.eliminar) {
+      updates[`productos/${op.id}`] = null;
+      updates[`productos_publicos/${op.id}`] = null;
+    } else {
+      for (const [campo, valor] of Object.entries(datos)) updates[`productos/${op.id}/${campo}`] = valor;
+      if (op.precioPublico) updates[`productos_publicos/${op.id}/laura`] = datos.laura;
+    }
+    const timestamp = Date.now();
+    updates[`logs/${push(logsRef).key}`] = {
+      timestamp, fecha: new Date(timestamp).toLocaleString('es-ES'), tipo: op.tipo,
+      productoId: op.id, productoNombre: despues?.nombre || antes?.nombre || '',
+      cantidad: Number(op.cantidad || 0), usuario: currentUser?.email || '',
+      detalles: op.detalles || '', ip, dispositivo: obtenerDispositivo(), auditoriaVersion: 1, cambios
+    };
+    return { antes, despues };
+  });
+  if (Object.keys(updates).length) await update(ref(db), updates);
+  resultados.forEach((result, index) => {
+    if (result.despues) productos[operaciones[index].id] = result.despues;
+    else delete productos[operaciones[index].id];
+  });
+  return resultados;
+}
+
+async function guardarCambioProducto(id, datos, tipo, cantidad = 0, detalles = '', opciones = {}) {
+  return (await guardarCambiosProductos([{ id, datos, tipo, cantidad, detalles, ...opciones }]))[0];
+}
+
 window.toggleClearBtn = () => {
   const buscar = document.getElementById('buscar');
   const clearBtn = document.getElementById('buscar-clear');
@@ -800,8 +836,7 @@ function leerBorradorCoste3D() {
 
   return {
     nombre: String(params.get('nombre') || '').trim().slice(0, 100),
-    yoel: normalizarImporteBorrador(params.get('yoel')),
-    laura: normalizarImporteBorrador(params.get('laura'))
+    yoel: normalizarImporteBorrador(params.get('yoel'))
   };
 }
 
@@ -822,10 +857,10 @@ function abrirBorradorCoste3D() {
   document.getElementById('stock').value = '0';
   document.getElementById('proximo').value = '0';
   document.getElementById('yoel').value = borrador.yoel.toFixed(2);
-  document.getElementById('laura').value = borrador.laura.toFixed(2);
+  document.getElementById('laura').value = '';
   document.getElementById('porEncargo').checked = false;
   document.getElementById('productFormTitle').textContent = 'Nuevo producto desde Coste3D';
-  document.getElementById('productFormSubtitle').textContent = 'Revisa los datos, añade una fotografía si quieres y confirma para crear el producto.';
+  document.getElementById('productFormSubtitle').textContent = 'Se ha rellenado solo tu precio. La vendedora indicará después su propio precio de venta.';
   document.getElementById('guardarBtn').textContent = 'Confirmar y crear producto';
   limpiarParametrosBorradorCoste3D();
   abrirEditorProducto();
@@ -871,6 +906,7 @@ window.openModal = ({ title, message = '', fields = [], confirmText = 'Guardar',
   fieldsEl.innerHTML = '';
   confirmBtn.textContent = confirmText;
   confirmBtn.className = danger ? 'modal-danger' : '';
+  confirmBtn.disabled = false;
 
   for (const field of fields) {
     const wrap = document.createElement('div');
@@ -896,19 +932,53 @@ window.openModal = ({ title, message = '', fields = [], confirmText = 'Guardar',
       if (field.max !== undefined) input.max = field.max;
       if (field.step !== undefined) input.step = field.step;
       if (field.maxLength !== undefined) input.maxLength = field.maxLength;
+      if (field.placeholder !== undefined) input.placeholder = field.placeholder;
+    }
+    if (field.required) {
+      input.required = true;
+      input.setAttribute('aria-required', 'true');
     }
     wrap.append(label, input);
     fieldsEl.appendChild(wrap);
   }
 
+  const requiredFieldsAreValid = () => fields.every(field => {
+    if (!field.required) return true;
+    const input = document.getElementById(`modal-field-${field.name}`);
+    return String(input?.value || '').trim().length > 0;
+  });
+  const refreshConfirmState = () => {
+    confirmBtn.disabled = !requiredFieldsAreValid();
+  };
+  fieldsEl.querySelectorAll('input, select').forEach(input => {
+    input.addEventListener('input', refreshConfirmState);
+    input.addEventListener('change', refreshConfirmState);
+  });
+  refreshConfirmState();
+
   cancelBtn.onclick = closeModal;
   confirmBtn.onclick = async () => {
+    if (!requiredFieldsAreValid()) {
+      const firstInvalid = fields.find(field => field.required && !String(document.getElementById(`modal-field-${field.name}`)?.value || '').trim());
+      document.getElementById(`modal-field-${firstInvalid?.name}`)?.focus();
+      showToast('Completa los campos obligatorios', 'error');
+      return;
+    }
     const values = {};
     for (const field of fields) {
       values[field.name] = document.getElementById(`modal-field-${field.name}`).value;
     }
-    const shouldClose = await onConfirm(values);
-    if (shouldClose !== false) closeModal();
+    if (confirmBtn.disabled) return;
+    confirmBtn.disabled = true;
+    try {
+      const shouldClose = await onConfirm(values);
+      if (shouldClose !== false) closeModal();
+    } catch (error) {
+      console.error(error);
+      showToast(error.message || 'No se pudo guardar la operación.', 'error');
+    } finally {
+      confirmBtn.disabled = false;
+    }
   };
 
   modal.onclick = (e) => {
@@ -1158,12 +1228,12 @@ window.anadirProximoStock = async (id) => {
   const cantidad = Number(inputProx?.value) || 0;
   if (cantidad <= 0) return showToast('✖ Cantidad inválida', 'error');
 
-  const stockAnterior = Number(p.stock || 0);
-  const nuevoStock = stockAnterior + cantidad;
-  await update(ref(db,'productos/'+id), { stock:nuevoStock, proximo:0, emailAgotadoEnviado:false });
-  productos[id].stock = nuevoStock;
-  productos[id].proximo = 0;
-  productos[id].emailAgotadoEnviado = false;
+  clearTimeout(proxUpdateTimers[id]);
+  const { antes, despues } = await guardarCambioProducto(id,
+    actual => ({ stock: Number(actual.stock || 0) + cantidad, proximo: 0, emailAgotadoEnviado: false }),
+    'stock-anadido', cantidad);
+  const stockAnterior = Number(antes.stock || 0);
+  const nuevoStock = Number(despues.stock);
   await registrarNovedadStock(id, productos[id], cantidad, stockAnterior, nuevoStock);
   await syncProductoPublico(id, productos[id]);
 
@@ -1172,7 +1242,6 @@ window.anadirProximoStock = async (id) => {
     inputProx.classList.remove('tiene-valor');
   }
 
-  await guardarLog('stock-anadido', id, p.nombre, cantidad, currentUser.email, `Stock real: ${nuevoStock}`);
   showToast(`✅ Añadidas ${cantidad} unidades. Nuevo stock: ${nuevoStock}`, 'success');
 };
 
@@ -1187,9 +1256,8 @@ window.modificarProximoStock = (id) => {
     onConfirm: async (values) => {
       const proximo = Math.max(0, Number(values.proximo));
       if (isNaN(proximo)) return showToast('✖ Stock próximo inválido', 'error');
-      await update(ref(db,'productos/'+id), { proximo });
-      productos[id].proximo = proximo;
-      await guardarLog('proximo-modificado', id, productos[id].nombre, proximo, currentUser.email);
+      clearTimeout(proxUpdateTimers[id]);
+      await guardarCambioProducto(id, { proximo }, 'proximo-modificado', proximo);
       showToast(`✅ Próximo actualizado: ${proximo}`, 'success');
     }
   });
@@ -1291,7 +1359,8 @@ window.renderOcultosIndex = () => {
 };
 
 window.renderTablaSolo = () => {
-  const filtro = document.getElementById('buscar').value.toLowerCase().trim();
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const terms = normalize(document.getElementById('buscar').value).trim().split(/\s+/).filter(Boolean);
   const productosOrdenados = ordenarProductos(productos);
   const tabla = document.getElementById('tabla');
 
@@ -1300,8 +1369,9 @@ window.renderTablaSolo = () => {
   stockVisibleTotal = 0;
 
   for (const [id, p] of productosOrdenados) {
-    const nombreLc = (p?.nombre || '').toLowerCase();
-    if (!nombreLc.includes(filtro)) continue;
+    const searchable = normalize(`${p?.nombre || ''} ${id} ${p?.codigo || ''} ${p?.referencia || ''}`);
+    if (!terms.every(term => searchable.includes(term))) continue;
+    if (document.getElementById('soloStock').checked && Number(p.stock || 0) <= 0) continue;
     if (productoOcultoEnIndex(p)) continue;
 
     productosVisiblesCount++;
@@ -1421,15 +1491,33 @@ window.renderTablaSolo = () => {
   }
 
   tabla.innerHTML = html;
+  document.getElementById('inventoryEmpty').classList.toggle('hidden', productosVisiblesCount > 0);
+  tabla.querySelectorAll('tr').forEach(row => {
+    const labels = ['Producto', 'Stock', 'Próximo', 'Reservados', 'Vendidos', 'Para ti', 'Precio de venta', 'Operación', 'QR', 'Administrar'];
+    [...row.cells].forEach((cell, index) => cell.dataset.label = labels[index]);
+    if (userRole === 'admin') {
+      row.classList.add('inventory-product-card');
+      const toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.className = 'inventory-more';
+      toggle.textContent = 'Gestionar producto'; toggle.setAttribute('aria-expanded', 'false');
+      toggle.addEventListener('click', () => {
+        const expanded = row.classList.toggle('management-open');
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = expanded ? 'Ocultar gestión' : 'Gestionar producto';
+      });
+      row.cells[0].appendChild(toggle);
+    }
+  });
   actualizarContadoresFiltrados(productosVisiblesCount, stockVisibleTotal);
 };
 
 window.updateProxInput = (id, value) => {
   const proximo = Math.max(0, Number(value));
   clearTimeout(proxUpdateTimers[id]);
-  proxUpdateTimers[id] = setTimeout(() => {
-    update(ref(db,'productos/'+id), { proximo });
-    if (productos[id]) productos[id].proximo = proximo;
+  if (userRole !== 'admin') return;
+  proxUpdateTimers[id] = setTimeout(async () => {
+    try { await guardarCambioProducto(id, { proximo }, 'proximo-modificado', proximo); }
+    catch (error) { showToast(error.message || 'No se pudo guardar el stock próximo.', 'error'); programarRender(); }
   }, 250);
   const input = document.querySelector(`input[data-producto="${id}"]`);
   if (input) updateProxInputVisual(input);
@@ -1440,11 +1528,28 @@ window.eliminarUnaVenta = async (id) => {
   const vendidos = Number(p.vendidos || 0);
   if (vendidos === 0) return showToast('✖ No hay ventas para eliminar', 'error');
 
-  openConfirm({
+  openModal({
     title: '↩️ Corregir venta',
     message: `Se eliminará 1 venta de "${p.nombre}", volverá 1 unidad al stock y se descontarán los importes de Yoel y del total cobrado.`,
     confirmText: 'Corregir',
-    onConfirm: async () => {
+    danger: true,
+    fields: [
+      {
+        name: 'motivo',
+        label: 'Motivo de la eliminación *',
+        type: 'text',
+        value: '',
+        maxLength: 180,
+        placeholder: 'Ej. Venta anotada por error',
+        required: true
+      }
+    ],
+    onConfirm: async ({ motivo }) => {
+      const motivoEliminacion = String(motivo || '').trim();
+      if (!motivoEliminacion) {
+        showToast('Es obligatorio indicar el motivo de la eliminación', 'error');
+        return false;
+      }
       const nuevoStock = Number(p.stock || 0) + 1;
       const nuevosVendidos = vendidos - 1;
       const nuevoVyoel = Math.max(0, Number(p.vyoel || 0) - Number(p.yoel || 0));
@@ -1472,16 +1577,18 @@ window.eliminarUnaVenta = async (id) => {
         p.nombre,
         1,
         currentUser.email,
-        `Stock devuelto: ${nuevoStock}`,
+        `Motivo: ${motivoEliminacion} | Stock devuelto: ${nuevoStock}`,
         {
           precioyoel: Number(p.yoel || 0),
           precioLaura: Number(p.laura || 0),
           totalyoel: Number(p.yoel || 0),
-          totalLaura: Number(p.laura || 0)
+          totalLaura: Number(p.laura || 0),
+          motivoEliminacion
         }
       );
 
       showToast(`✅ Eliminada 1 venta. Stock: ${nuevoStock}`, 'success');
+      return true;
     }
   });
 };
@@ -1902,6 +2009,7 @@ function toggleNuevoProducto() {
 function updateUI() {
   const esSoloUser = userRole !== 'admin';
   document.body.classList.toggle('solo-user', esSoloUser);
+  document.body.classList.toggle('inventory-admin', !esSoloUser);
   document.body.classList.toggle('nav-user-limitado', esSoloUser);
 
   const status = document.getElementById('status');
@@ -2127,13 +2235,11 @@ window.guardarPreciosLauraObligatorio = async () => {
   }
 
   try {
-    await update(ref(db), updates);
-
-    for (const [id] of pendientes) {
-      const nuevoPrecio = Number(updates[`productos/${id}/laura`]);
-      if (productos[id]) productos[id].laura = nuevoPrecio;
-      await guardarLog('precio-laura', id, productos[id]?.nombre || '', nuevoPrecio, currentUser?.email || '', 'Precio Laura completado desde aviso obligatorio');
-    }
+    await guardarCambiosProductos(pendientes.map(([id]) => ({
+      id, datos: { laura: Number(updates[`productos/${id}/laura`]) }, tipo: 'precio-laura',
+      cantidad: Number(updates[`productos/${id}/laura`]), precioPublico: true,
+      detalles: 'Precio de venta completado desde aviso obligatorio'
+    })));
 
     showToast('✅ Precios Laura guardados', 'success');
     window.mostrarModalPreciosLauraObligatorio();
@@ -2574,18 +2680,16 @@ window.modificarStock = (id) => {
     onConfirm: async (values) => {
       const stock = Math.max(0, Number(values.stock));
       if (isNaN(stock)) return showToast('✖ Stock inválido', 'error');
-      const stockAnterior = Math.max(0, Number(productos[id]?.stock || 0));
       const updates = { stock };
       if (stock > 0 && productos[id]?.emailAgotadoEnviado) {
         updates.emailAgotadoEnviado = false;
       }
-      await update(ref(db,'productos/'+id), updates);
-      productos[id] = { ...productos[id], ...updates };
+      const { antes } = await guardarCambioProducto(id, updates, 'stock-modificado', stock);
+      const stockAnterior = Math.max(0, Number(antes.stock || 0));
       if (stock > stockAnterior) {
         await registrarNovedadStock(id, productos[id], stock - stockAnterior, stockAnterior, stock);
       }
       await syncProductoPublico(id, productos[id]);
-      await guardarLog('stock-modificado', id, productos[id].nombre, stock, currentUser.email);
       showToast(`✅ Stock actualizado: ${stock}`, 'success');
     }
   });
@@ -2627,25 +2731,22 @@ console.log('Prueba guardado...')
 
 console.log('Probamos a guardar')
     if (editId) {
-      const stockAnterior = Math.max(0, Number(productos[editId]?.stock || 0));
-      await update(ref(db,'productos/'+editId), data);
-      productos[editId] = data;
+      const { antes } = await guardarCambioProducto(editId, data, 'producto-editado');
+      const stockAnterior = Math.max(0, Number(antes.stock || 0));
       if (data.stock > stockAnterior) {
         await registrarNovedadStock(editId, data, data.stock - stockAnterior, stockAnterior, data.stock);
       }
       await syncProductoPublico(editId, data);
-      await guardarLog('producto-editado', editId, nombre, 0, currentUser.email);
       limpiarFormulario();
       showToast('✅ Actualizado', 'success');
     } else {
 	  console.log(data)
-      const newRef = await push(productosRef, data);
-      productos[newRef.key] = data;
+      const newRef = push(productosRef);
+      await guardarCambioProducto(newRef.key, data, 'producto-creado', 0, '', { crear: true });
       if (data.stock > 0) {
         await registrarNovedadStock(newRef.key, data, data.stock, 0, data.stock);
       }
       await syncProductoPublico(newRef.key, data);
-      await guardarLog('producto-creado', newRef.key, nombre, 0, currentUser.email);
       limpiarFormulario();
       showToast('✅ Guardado', 'success');
     }
@@ -2670,10 +2771,8 @@ window.modificarPrecioLaura = (id) => {
     onConfirm: async (values) => {
       const precio = Math.max(0, Number(values.precio));
       if (isNaN(precio)) return showToast('✖ Precio inválido', 'error');
-      await update(ref(db,'productos/'+id), { laura:precio });
-      productos[id].laura = precio;
+      await guardarCambioProducto(id, { laura: precio }, 'precio-laura', precio);
       await syncProductoPublico(id, productos[id]);
-      await guardarLog('precio-laura', id, productos[id].nombre, precio, currentUser.email);
       showToast(`✅ Precio de venta actualizado: €${precio.toFixed(2)}`, 'success');
       refrescarFichaProductoSiAbierta();
       programarRender();
@@ -2690,16 +2789,9 @@ window.modificarPrecioLauraGlobal = () => {
     onConfirm: async (values) => {
       const precio = Math.max(0, Number(values.precio));
       if (isNaN(precio)) return showToast('✖ Precio inválido', 'error');
-      const updates = {};
-      Object.entries(productos).forEach(([id]) => {
-        updates[`productos/${id}/laura`] = precio;
-        updates[`productos_publicos/${id}/laura`] = precio;
-      });
-      await update(ref(db), updates);
-      for (const [id, p] of Object.entries(productos)) {
-        productos[id].laura = precio;
-        await guardarLog('precio-laura-global', id, p.nombre, precio, currentUser.email);
-      }
+      await guardarCambiosProductos(Object.keys(productos).map(id => ({
+        id, datos: { laura: precio }, tipo: 'precio-laura-global', cantidad: precio, precioPublico: true
+      })));
       showToast(`✅ Laura GLOBAL: €${precio.toFixed(2)}`, 'success');
     }
   });
@@ -2731,10 +2823,7 @@ window.borrar = (id) => {
     confirmText: 'Borrar',
     danger: true,
     onConfirm: async () => {
-      await guardarLog('producto-borrado', id, productos[id].nombre, 0, currentUser.email);
-      await remove(ref(db,'productos/'+id));
-      await remove(ref(db,'productos_publicos/'+id));
-      delete productos[id];
+      await guardarCambioProducto(id, {}, 'producto-borrado', 0, '', { eliminar: true });
       showToast('✅ Borrado', 'success');
     }
   });
@@ -2748,17 +2837,8 @@ window.toggleOcultoIndex = async (id, forzarEstado = null) => {
 
   const nuevoEstado = typeof forzarEstado === 'boolean' ? forzarEstado : !productoOcultoEnIndex(producto);
 
-  await update(ref(db, 'productos/' + id), { ocultoIndex: nuevoEstado });
-  productos[id].ocultoIndex = nuevoEstado;
-
-  await guardarLog(
-    nuevoEstado ? 'producto-oculto-index' : 'producto-visible-index',
-    id,
-    producto.nombre || 'Producto',
-    0,
-    currentUser.email,
-    nuevoEstado ? 'Ocultado solo del index' : 'Mostrado otra vez en index'
-  );
+  await guardarCambioProducto(id, { ocultoIndex: nuevoEstado },
+    nuevoEstado ? 'producto-oculto-index' : 'producto-visible-index');
 
   renderTablaSolo();
   renderOcultosIndex();
@@ -2899,17 +2979,30 @@ window.rectificarVentaLiquidada = (id) => {
         }))
       },
       { name: 'cantidad', label: 'Cantidad que quieres rectificar', type: 'number', value: 1, min: 1, max: Number(primero.unidades || 1), step: 1 },
-      { name: 'notas', label: 'Motivo de la rectificación (opcional)', type: 'text', value: '', maxLength: 180 }
+      {
+        name: 'notas',
+        label: 'Motivo de la rectificación *',
+        type: 'text',
+        value: '',
+        maxLength: 180,
+        placeholder: 'Ej. Producto devuelto por el cliente',
+        required: true
+      }
     ],
     onConfirm: async ({ producto, cantidad, notas }) => {
       const detalleSeleccionado = productosLiquidacion.find(detalle => detalle.productoId === producto);
       const unidades = Number(cantidad);
+      const motivoEliminacion = String(notas || '').trim();
       if (!detalleSeleccionado) {
         showToast('Selecciona un producto válido', 'error');
         return false;
       }
       if (!Number.isInteger(unidades) || unidades <= 0 || unidades > Number(detalleSeleccionado.unidades || 0)) {
         showToast('La cantidad no es válida para esta liquidación', 'error');
+        return false;
+      }
+      if (!motivoEliminacion) {
+        showToast('Es obligatorio indicar el motivo de la rectificación', 'error');
         return false;
       }
       const confirmBtn = document.getElementById('modalConfirmBtn');
@@ -2963,6 +3056,7 @@ window.rectificarVentaLiquidada = (id) => {
             totalCobradoRetirado: importeCobradoRetirado,
             correccionLogId: correccionRef.key,
             stockDevuelto: unidades,
+            motivoEliminacion,
             usuario: currentUser?.email || ''
           };
 
@@ -3023,7 +3117,8 @@ window.rectificarVentaLiquidada = (id) => {
           liquidacionId: id,
           registradaEn: Date.now(),
           stockDevuelto: unidades,
-          detalles: String(notas || '').trim() || 'Venta retirada de una liquidación cerrada; stock devuelto'
+          motivoEliminacion,
+          detalles: `Motivo: ${motivoEliminacion} | Venta retirada de una liquidación cerrada; stock devuelto`
         };
         await update(ref(db), changes);
 
@@ -3285,11 +3380,9 @@ window.modificarPrecioLauraDesdeFicha = () => {
         const precio = Math.max(0, Number(values.precio));
         if (isNaN(precio)) return showToast('✖ Precio inválido', 'error');
 
-        await update(ref(db, 'productos/' + id), { laura: precio });
-        productos[id].laura = precio;
+        await guardarCambioProducto(id, { laura: precio }, 'precio-laura', precio);
 
         await syncProductoPublico(id, productos[id]);
-        await guardarLog('precio-laura', id, productos[id].nombre, precio, currentUser.email);
 
         document.getElementById('productoModalLaura').textContent = precio.toFixed(2);
         programarRender();

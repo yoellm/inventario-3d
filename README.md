@@ -14,10 +14,15 @@ Aplicación web para gestionar el stock cedido a la persona que realiza las vent
 6. En **Finanzas** se registran materiales, maquinaria, embalaje, mantenimiento y otros gastos. El panel calcula el resultado de Yoel restando esos gastos al importe de ventas que le corresponde.
    Los servicios como Patreon, licencias o suscripciones pueden marcarse como **gasto mensual** indicando el primer cobro y una fecha de finalización opcional. Finanzas contabiliza automáticamente cada cuota vencida sin crear meses futuros por adelantado.
 7. Si el administrador vende un artículo por su cuenta, lo registra en **Mis ventas**. Se descuenta el stock y se suma el ingreso a Finanzas, sin modificar la liquidación de la vendedora.
+   Para un mercado, indica su nombre y selecciona **Solo** o **Con vendedora**. Las fichas muestran el precio final; al pulsarlas se abre una modal para confirmar cantidad, precio, fecha y cobro. Con vendedora, su parte es la diferencia entre el precio final y el importe para Yoel. Sin vendedora, todo el cobro corresponde a Yoel.
+   El historial se filtra por producto, mercado y fechas. Sus totales distinguen cobrado, parte de Yoel, parte de la vendedora y pendiente de entregar. **Marcar entregado** registra el pago de una venta; corregir una venta ya pagada avisa de que debe acordarse la devolución. Este reparto de mercados es independiente de las liquidaciones habituales del inventario. Los precios e importes se conservan en cada venta, aunque luego cambie el producto.
    Para encargos o productos que no existen en el catálogo, se marca **Producto por encargo o fuera del inventario**. La venta se contabiliza en Finanzas con su nombre, cantidad, precio y fecha, pero no crea ningún producto ni modifica el stock.
    Si una unidad se registró por error como venta de la vendedora, el botón **Mía** de la columna Vendidos permite traspasarla a **Mis ventas**. El traspaso mantiene el stock, descuenta esa unidad de la liquidación pendiente y conserva ambos movimientos en el historial.
    Si la venta ya estaba incluida en una liquidación cerrada, se usa **Liquidaciones → Rectificar venta**. La liquidación histórica se recalcula y las unidades vuelven al stock. Si realmente era una venta propia, después se registra manualmente en **Mis ventas**, que volverá a descontar esas unidades.
    Para cierres realizados con la web antigua, que no generaban liquidaciones, la venta se localiza en **Movimientos** después de limpiar el filtro de fechas. El botón **Rectificar** de la propia venta la marca como corregida y devuelve sus unidades al stock.
+8. En móvil, el inventario del administrador se presenta en tarjetas, con el precio de venta destacado. **Gestionar producto** despliega próximo stock, QR y administración. **Consulta rápida de precios** oculta controles para atender consultas. La búsqueda admite varias palabras en cualquier orden, tildes y códigos; **Solo con stock** reduce los resultados.
+9. **Movimientos → Cambios y detalles** muestra el valor anterior y el nuevo de cada campo modificado: stock, stock próximo, precios, nombre, disponibilidad por encargo, visibilidad y fotografía. Los cambios de precio global guardan el precio previo de cada producto. Las ediciones de gastos incluyen sus campos modificados. Los valores se leen de Firebase antes de guardar y el cambio y su registro se escriben en una misma actualización. La búsqueda y el CSV incluyen los valores anteriores y nuevos. Esta información se registra desde esta versión; los movimientos antiguos conservan sus detalles originales y avisan cuando no tienen comparación de campos.
+   El filtro **Cambios** permite revisar modificaciones sin ventas. Las fechas del historial siguen la fecha local. En **Mis ventas**, el mercado y el modo de reparto se conservan al navegar por otras pantallas durante el mismo día y en la misma pestaña, separados por usuario.
 
 ## Archivos principales
 
@@ -28,13 +33,16 @@ Aplicación web para gestionar el stock cedido a la persona que realiza las vent
 - `stock.html` y `stock.js`: consulta rápida del stock para usuarios autorizados, con búsqueda, filtros e impresión.
 - `novedades.html` y `novedades.js`: historial de entradas de stock agrupado por fecha.
 - `ventas-propias.html` y `ventas-propias.js`: registro privado de ventas del administrador, correcciones y actualización de stock.
+- `dev3d-studio/`: PWA completa multi-vendedor de DEV3D Studio. Gestiona productos, inventario compartido, precios, ventas, ganancias, liquidaciones y estadísticas separadas por usuario.
 - `operations-modern.css`: diseño Material compartido por Stock, Novedades y Mis ventas.
+- `market-mobile.css`: tarjetas del inventario del administrador en móvil y ventas con reparto para mercados.
 - `scanner.html`: consulta pública por QR y venta rápida para usuarios autenticados.
 - `scanner.js`: lógica del lector QR y operaciones rápidas.
 - `estadisticas.html`: informes históricos basados en movimientos.
 - `estadisticas.js`: cálculos, gráficos y exportaciones de estadísticas.
 - `logs.html`: auditoría de operaciones.
 - `logs.js`: filtros, cálculos y exportación de movimientos.
+- `audit.js` y `audit.css`: comparación de campos anteriores/nuevos y presentación del historial en móvil y escritorio.
 - `gastos.html`: gastos, inversión, ingresos para Yoel y resultado neto por periodo.
 - `gastos.js`: lógica financiera y gestión de gastos.
 - `finanzas.css`: diseño específico del panel financiero.

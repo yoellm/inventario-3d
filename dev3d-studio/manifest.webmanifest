@@ -1,0 +1,28 @@
+{
+  "name": "DEV3D Studio · Gestión",
+  "short_name": "DEV3D Studio",
+  "description": "Gestión completa de productos, inventario, ventas, vendedores, liquidaciones y estadísticas de DEV3D Studio",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#101828",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

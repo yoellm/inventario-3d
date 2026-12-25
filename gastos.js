@@ -1,7 +1,7 @@
 (async function () {
     const [firebaseApp, firebaseDatabase, firebaseAuth] = await window.INVENTARIO_BOOT.loadFirebase();
     const { initializeApp } = firebaseApp;
-    const { getDatabase, ref, onValue, push, update, remove } = firebaseDatabase;
+    const { getDatabase, ref, get, onValue, push, update, remove } = firebaseDatabase;
     const { getAuth, onAuthStateChanged } = firebaseAuth;
     const { firebaseConfig, ADMIN_EMAILS } = window.INVENTARIO_CONFIG;
 
@@ -80,7 +80,7 @@
           ?? 0;
         const totalPropio = numeroValido(log?.totalVentaPropia ?? log?.totalyoel ?? log?.totalLaura)
           ?? precioPropio * cantidad;
-        return { cantidad, paraYoel: totalPropio, cobrado: totalPropio };
+        return { cantidad, paraYoel: totalPropio, cobrado: numeroValido(log?.totalCobrado) ?? totalPropio };
       }
 
       const yoelMatch = detalles.match(/(?:yoel|Bea):?€?\s*([0-9]+(?:\.[0-9]+)?)/i);
@@ -392,9 +392,19 @@
         };
 
         if (editId) {
-          const anterior = gastos[editId] || {};
-          await update(ref(db, `gastos/${editId}`), data);
-          await guardarMovimiento('gasto-editado', editId, concepto, importe, `Importe anterior: ${euro(anterior.importe)} | Nuevo: ${euro(importe)}${recurrente ? ' | Frecuencia: mensual' : ''}`);
+          const anterior = (await get(ref(db, `gastos/${editId}`))).val();
+          if (!anterior) throw new Error('El gasto ya no existe.');
+          const cambios = window.INVENTARIO_AUDIT.comparar(anterior, data, Object.keys(data));
+          if (Object.keys(cambios).length) {
+            const timestamp = Date.now();
+            const updates = { [`logs/${push(logsRef).key}`]: {
+              timestamp, fecha: new Date(timestamp).toLocaleString('es-ES'), tipo: 'gasto-editado',
+              productoId: editId, productoNombre: concepto, cantidad: 0, importeGasto: data.importe,
+              usuario: currentUser?.email || '', detalles: 'Gasto actualizado', auditoriaVersion: 1, cambios
+            } };
+            for (const [campo, valor] of Object.entries(data)) updates[`gastos/${editId}/${campo}`] = valor;
+            await update(ref(db), updates);
+          }
           toast('Gasto actualizado.', 'success');
         } else {
           data.creadoEn = Date.now();

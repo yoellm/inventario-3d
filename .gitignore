@@ -1,0 +1,7 @@
+node_modules/
+.playwright-mcp/
+.taste-skill/
+firebase-debug*.log
+tests/*.png
+tests/*.jpg
+tests/*.webp

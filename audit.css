@@ -1,0 +1,26 @@
+.logs-page .audit-details { min-width: 290px; max-width: 440px; text-align: left; font-size: 13px; white-space: normal; }
+.audit-details > p { line-height: 1.5; margin: 8px 0; overflow-wrap: anywhere; }
+.audit-changes { display: grid; gap: 10px; }
+.audit-change { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; padding: 10px; border: 1px solid var(--md-outline-soft, #ddd); border-radius: 8px; background: var(--md-surface-2, #f8f8fa); }
+.audit-change > strong { grid-column: 1 / -1; font-size: 12px; }
+.audit-change > span { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; white-space: normal; font-size: 14px; }
+.audit-change small { color: var(--md-muted, #666); font-size: 11px; font-weight: 400; }
+.audit-change .audit-after { font-weight: 700; }
+.audit-unavailable { color: var(--md-muted, #666); font-size: 12px; }
+.audit-change a { color: var(--md-primary, #594c85); }
+@media (max-width: 760px) {
+  .logs-page .tabla-wrap { overflow: visible !important; border: 0 !important; }
+  .logs-page .log-table, .logs-page #tablaLogs { display: block; min-width: 0 !important; width: 100% !important; }
+  .logs-page .log-table thead { display: none; }
+  .logs-page #tablaLogs tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; margin-block: 14px; border: 1px solid var(--md-outline-soft, #ddd); border-radius: 12px; background: var(--md-surface, white); }
+  .logs-page #tablaLogs td { display: flex !important; flex-direction: column; align-items: flex-start; gap: 5px; width: auto !important; min-width: 0 !important; max-width: none; padding: 0 !important; border: 0 !important; height: auto !important; white-space: normal !important; overflow-wrap: anywhere; text-align: left !important; background: transparent !important; }
+  .logs-page #tablaLogs td::before { content: attr(data-label); color: var(--md-muted, #666); font-size: 11px; font-weight: 400; }
+  .logs-page #tablaLogs td:nth-child(2), .logs-page #tablaLogs td:nth-child(3), .logs-page #tablaLogs td:nth-child(5), .logs-page #tablaLogs td:nth-child(6) { grid-column: 1 / -1; }
+  .logs-page #tablaLogs td:nth-child(3) { grid-row: 1; font-weight: 700; }
+  .logs-page #tablaLogs td:nth-child(2) { grid-row: 2; }
+  .logs-page #tablaLogs td:nth-child(5) { grid-row: 3; }
+  .logs-page .audit-changes { width: 100%; }
+  .logs-page .audit-change { width: 100%; box-sizing: border-box; }
+  .logs-page #tablaLogs td.audit-not-money { display: none !important; }
+  .logs-page #tablaLogs button, .logs-page #tablaLogs a { min-height: 44px; display: inline-flex; align-items: center; }
+}

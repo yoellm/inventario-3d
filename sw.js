@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'mundo-azul-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v38`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v44`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const APP_SHELL = [
   './analytics-modern.css',
   './operations-modern.css',
   './theme-dark.css',
+  './market-mobile.css',
   './catalogo.css',
   './index.js',
   './gastos.js',
@@ -37,6 +38,8 @@ const APP_SHELL = [
   './pwa-register.js',
   './firebase-config.js',
   './app-bootstrap.js',
+  './audit.js',
+  './audit.css',
   './manifest.webmanifest'
 ];
 
