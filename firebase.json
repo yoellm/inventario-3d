@@ -1,5 +1,6 @@
 {
   "database": {
+    "predeploy": "node check-shared-rules.cjs",
     "rules": "database.rules.json"
   },
   "storage": {
