@@ -52,10 +52,17 @@
 
       <section id="mercadoProductos" class="card operations-content-card market-inventory">
         <div class="market-context direct-sale-form">
+          <label class="span-2"><span>Mercados abiertos · compartidos entre administradores</span>
+            <select id="abiertosMercado" disabled><option>Cargando mercados…</option></select>
+          </label>
           <label><span>Mercado o evento</span><input id="ventaPropiaMercado" list="mercadosDisponibles" autocomplete="off" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
           <label><span>Cómo vas a vender</span><select id="mercadoReparto"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
         </div>
         <div class="biz"><label>Vendedora para las próximas ventas con reparto<select id="cuentaVendedora"><option value="">Sin cuenta asociada</option></select></label></div>
+        <div class="market-tools shared-market">
+          <button type="button" class="material-outlined" id="compartirMercado" disabled>Abrir y compartir</button>
+          <span id="estadoMercado" role="status">Consultando ventas…</span>
+        </div>
         <datalist id="mercadosDisponibles"></datalist>
         <h2 id="tituloMercado">Mercado actual</h2>
         <section id="mercadoResumen" aria-labelledby="tituloMercado" aria-live="polite">

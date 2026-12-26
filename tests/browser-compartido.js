@@ -1,0 +1,66 @@
+async page=>{
+ const base='http://127.0.0.1:8765/';
+ const mock=await (await fetch(base+'tests/firebase-market-mock.js')).text();
+ const ctx=await page.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const other=await ctx.newPage();
+ const errors=[];
+ const check=(v,msg)=>{if(!v)throw Error(msg+' '+errors.join());};
+ const path='C:/Users/yoelm/Desktop/inventario-3d-main/tests/';
+ const setup=async (tab,second)=>{
+   tab.on('pageerror',err=>errors.push(err.message));
+   tab.setDefaultTimeout(4000);
+   await tab.route('**/pwa-register.js',r=>r.fulfill({body:''}));
+   await tab.route('**/app-bootstrap.js',r=>r.fulfill({contentType:'application/javascript',body:
+    (second?mock.replace('test-admin','second').replace('yoelmejias@outlook.es','irelandmorcillo@gmail.com').replace('counter = 0','counter = 100'):mock)
+    .replace('window.__testDB = db;', "Object.assign(db,JSON.parse(sessionStorage.getItem('mockDB')||'{}'));window.__testDB=db;")}));
+   await tab.goto(base+'ventas-propias.html');
+   await tab.locator('#abiertosMercado').waitFor();
+ };
+ const sync=async (from,to)=>to.evaluate(state=>{Object.assign(__testDB,state);__testNotify();},await from.evaluate(()=>__testDB));
+ const sell=async tab=>{
+   await tab.locator('.product-choice').first().click();
+   await tab.click('#guardarVentaPropiaBtn');
+   await tab.locator('#ventaMercadoDialog').waitFor({state:'hidden'});
+ };
+ try {
+   await page.setViewportSize({width:1440,height:900});
+   await setup(page,false);
+   await page.fill('#ventaPropiaMercado','Feria');
+   await page.selectOption('#mercadoReparto','vendedora');
+   await page.selectOption('#cuentaVendedora',{index:1});
+   await page.click('#compartirMercado');
+   await setup(other,true);
+   await sync(page,other);
+   await other.selectOption('#abiertosMercado','m:feria');
+   check(await other.inputValue('#mercadoReparto')==='vendedora' && await other.inputValue('#cuentaVendedora'),'reparto');
+   await sell(other);
+   await sync(other,page);
+   await sell(page);
+   await sync(page,other);
+   check(await other.innerText('#ventasPropiasUnidades')==='2','total');
+   check(await other.evaluate(()=>__testDB.productos.dragon.stock)===10,'stock');
+   await other.evaluate(()=>{localStorage.clear();sessionStorage.setItem('mockDB',JSON.stringify(__testDB));});
+   await other.reload();
+   check(await other.inputValue('#ventaPropiaMercado')==='Feria','restored without local data');
+   check((await other.innerText('#ventasPropiasCobrado')).includes('16,00'),'balance');
+   for(const tab of [other,page]) await tab.evaluate(()=>scrollTo(0,0));
+   await other.waitForTimeout(500);
+   await other.screenshot({path:path+'shared390.png'});
+   await page.screenshot({path:path+'shared1440.png'});
+   await other.fill('#ventaPropiaMercado','Feria Norte');
+   await other.click('#compartirMercado');
+   await sync(other,page);
+   check(await page.inputValue('#ventaPropiaMercado')==='Feria','no automatic switch');
+   await other.selectOption('#abiertosMercado','m:feria');
+   await other.evaluate(()=>sessionStorage.setItem('mockDB',JSON.stringify(__testDB)));
+   await other.reload();
+   check(await other.inputValue('#ventaPropiaMercado')==='Feria','remember chosen among several');
+   await other.click('#cerrarMercado');
+   await other.click('#marketConfirmAccept');
+   await sync(other,page);
+   check(await page.innerText('#ventasPropiasUnidades')==='0','closed');
+   check(await page.locator('#abiertosMercado option').count()===2,'second still open');
+   check(!errors.length,'page errors');
+   return 'OK';
+ }finally{await ctx.close();page.setDefaultTimeout(30000);}
+}
