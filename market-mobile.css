@@ -136,3 +136,9 @@ body:has(.market-dialog[open]) { overflow: hidden; }
   #mercadoResumen div { padding: 9px; }
   #cerrarMercado { width: 100%; }
 }
+
+#entregaMercado { margin: 16px 0 22px; }
+#recibeMercado { display:block; box-sizing:border-box; width:100%; min-height:46px; margin:8px 0; padding:10px; border:1px solid var(--md-outline-soft); border-radius:10px; color:inherit; background:var(--md-surface); }
+#entregaMercado small { color:var(--md-muted); }
+.market-confirm .market-dialog-actions { flex-wrap:wrap; }
+#resumenCierre { overflow-wrap:anywhere; }

@@ -12,7 +12,7 @@ async page=>{
    await tab.route('**/pwa-register.js',r=>r.fulfill({body:''}));
    await tab.route('**/app-bootstrap.js',r=>r.fulfill({contentType:'application/javascript',body:
     (second?mock.replace('test-admin','second').replace('yoelmejias@outlook.es','irelandmorcillo@gmail.com').replace('counter = 0','counter = 100'):mock)
-    .replace('window.__testDB = db;', "Object.assign(db,JSON.parse(sessionStorage.getItem('mockDB')||'{}'));window.__testDB=db;")}));
+    .replace('window.__testDB = db;', "Object.assign(db,JSON.parse(sessionStorage.getItem('mockDB')||'{}'));counter+=Object.keys(db.logs).length;window.__testDB=db;")}));
    await tab.goto(base+'ventas-propias.html');
    await tab.locator('#abiertosMercado').waitFor();
  };
@@ -27,12 +27,11 @@ async page=>{
    await setup(page,false);
    await page.fill('#ventaPropiaMercado','Feria');
    await page.selectOption('#mercadoReparto','vendedora');
-   await page.selectOption('#cuentaVendedora',{index:1});
    await page.click('#compartirMercado');
    await setup(other,true);
    await sync(page,other);
    await other.selectOption('#abiertosMercado','m:feria');
-   check(await other.inputValue('#mercadoReparto')==='vendedora' && await other.inputValue('#cuentaVendedora'),'reparto');
+   check(await other.inputValue('#mercadoReparto')==='vendedora','reparto');
    await sell(other);
    await sync(other,page);
    await sell(page);
@@ -56,9 +55,17 @@ async page=>{
    await other.reload();
    check(await other.inputValue('#ventaPropiaMercado')==='Feria','remember chosen among several');
    await other.click('#cerrarMercado');
+   check((await other.innerText('#marketConfirmText')).includes('6,00'),'both sales paid');
+   await other.fill('#recibeMercado','Ana');
+   await other.screenshot({path:path+'entrega390.png'});
    await other.click('#marketConfirmAccept');
    await sync(other,page);
    check(await page.innerText('#ventasPropiasUnidades')==='0','closed');
+   check(await page.evaluate(()=>Object.values(__testDB.logs).filter(l=>l.tipo==='venta-propia').every(l=>l.entregadoA==='Ana'&&!l.cuentaVendedora)),'independent recipient');
+   await page.click('#ajustesMercado summary');
+   await page.selectOption('#periodoMercado',{index:1});
+   check((await page.innerText('#resumenCierre')).includes('Ana'),'receipt');
+   await page.screenshot({path:path+'entrega1440.png'});
    check(await page.locator('#abiertosMercado option').count()===2,'second still open');
    check(!errors.length,'page errors');
    return 'OK';

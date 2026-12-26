@@ -22,7 +22,6 @@ async page=>{
  check(await page.locator('.product-choice').count()===1,'Favorites');
  await page.fill('#ventaPropiaMercado','Feria');
  await page.selectOption('#mercadoReparto','vendedora');
- await page.selectOption('#cuentaVendedora',{index:1});
  await page.click('.product-choice');
  await page.fill('#ventaPropiaCantidad','2');
  await page.selectOption('#ventaPropiaMetodo','bizum');
@@ -36,7 +35,7 @@ async page=>{
  const text=await page.innerText('#marketHistory');
  check(text.includes('Neto 6,00')&&text.includes('Bizum 16,00'),text);
  const state=await page.evaluate(()=>__testDB);
- check(Object.values(Object.values(state.estadisticasVendedora)[0])[0].parte===6,'seller');
+ check(!state.estadisticasVendedora,'no account assigned');
  await page.locator('#marketHistory').scrollIntoViewIfNeeded();
  await shot('feria');
  await page.locator('.product-choice').scrollIntoViewIfNeeded();

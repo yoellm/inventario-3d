@@ -58,7 +58,6 @@
           <label><span>Mercado o evento</span><input id="ventaPropiaMercado" list="mercadosDisponibles" autocomplete="off" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
           <label><span>Cómo vas a vender</span><select id="mercadoReparto"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
         </div>
-        <div class="biz"><label>Vendedora para las próximas ventas con reparto<select id="cuentaVendedora"><option value="">Sin cuenta asociada</option></select></label></div>
         <div class="market-tools shared-market">
           <button type="button" class="material-outlined" id="compartirMercado" disabled>Abrir y compartir</button>
           <span id="estadoMercado" role="status">Consultando ventas…</span>
@@ -150,7 +149,13 @@
     </div>
   </main>
 
-  <dialog id="marketConfirmDialog" class="market-dialog market-confirm" aria-labelledby="marketConfirmTitle"><h2 id="marketConfirmTitle">Confirmar operación</h2><p id="marketConfirmText"></p><div class="market-dialog-actions"><button type="button" id="marketConfirmCancel" class="material-outlined">Cancelar</button><button type="button" id="marketConfirmAccept">Confirmar</button></div></dialog>
+  <dialog id="marketConfirmDialog" class="market-dialog market-confirm" aria-labelledby="marketConfirmTitle"><h2 id="marketConfirmTitle">Confirmar operación</h2><p id="marketConfirmText"></p>
+    <div id="entregaMercado" hidden>
+      <label for="recibeMercado">¿Quién recibe el dinero? (opcional)</label>
+      <input id="recibeMercado" type="text" maxlength="80" autocomplete="off" placeholder="Nombre o apodo">
+      <small>El nombre queda en el cierre. No hace falta tener cuenta.</small>
+    </div>
+    <div class="market-dialog-actions"><button type="button" id="marketConfirmCancel" class="material-outlined">Cancelar</button><button type="button" id="marketConfirmAccept">Confirmar</button></div></dialog>
   <div id="ventasPropiasToast" class="operations-toast" role="status"></div>
   <script src="firebase-config.js" defer></script>
   <script src="app-bootstrap.js" defer></script>

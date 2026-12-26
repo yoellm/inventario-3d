@@ -19,7 +19,10 @@
   const round = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
   const $ = id => document.getElementById(id);
 
-  function confirmar(message) {
+  function confirmar(message, entrega = false) {
+    $('entregaMercado').hidden = !entrega;
+    $('recibeMercado').value = '';
+    $('marketConfirmAccept').textContent = entrega ? 'Confirmar entrega' : 'Confirmar';
     const dialog = $('marketConfirmDialog');
     $('marketConfirmText').textContent = message;
     return new Promise(resolve => {
@@ -62,7 +65,7 @@
   let abiertos = new Map(), cargado = false, guardandoMercado = false;
   const contextKey = () => 'mercado-activo:' + (currentUser.uid || currentUser.email);
   const contexto = () => ({
-    nombre: mercado(), reparto: $('mercadoReparto').value, cuenta: $('cuentaVendedora').value
+    nombre: mercado(), reparto: $('mercadoReparto').value
   });
 
   function guardarContextoMercado() {
@@ -88,7 +91,6 @@
   function seleccionarMercado(info) {
     $('ventaPropiaMercado').value = String(info.nombre || '').slice(0,100);
     $('mercadoReparto').value = info.reparto === 'vendedora' ? 'vendedora' : 'solo';
-    $('cuentaVendedora').value = INVENTARIO_CONFIG.USER_EMAILS.includes(info.cuenta) ? info.cuenta : '';
     $('costSession').value = '';
     $('periodoMercado').value = '';
     guardarContextoMercado();
@@ -104,7 +106,7 @@
     for (const [id,s] of records) {
       const key = clave(s.mercado);
       if (!next.has(key)) next.set(key,{
-        nombre: s.mercado || '', reparto: s.modoMercado || s.reparto, cuenta: s.cuentaMercado || s.cuentaVendedora || '',
+        nombre: s.mercado || '', reparto: s.modoMercado || s.reparto,
         ventas: 0, apertura: ''
       });
       const group = next.get(key);
@@ -112,7 +114,6 @@
       else if (!group.apertura) {
         group.apertura = id;
         group.reparto = s.reparto;
-        group.cuenta = s.cuentaVendedora || '';
       }
     }
     const key = clave(mercado());
@@ -161,7 +162,7 @@
     estadoCompartido();
     try {
       const item = {tipo:'mercado-abierto',mercado:config.nombre,productoNombre:config.nombre,
-        timestamp:Date.now(),usuario:currentUser.email,reparto:config.reparto,cuentaVendedora:config.cuenta,
+        timestamp:Date.now(),usuario:currentUser.email,reparto:config.reparto,
         detalles:'Mercado compartido · '+(config.reparto==='solo'?'Solo':'Con vendedora')};
       await update(ref(db), {['logs/'+push(logsRef).key]:item});
       guardarContextoMercado();
@@ -243,7 +244,6 @@
     $('ventaPropiaRepartoResumen').textContent = base > unitPrice
       ? 'El importe para ti no puede superar el precio de venta.'
       : `Para ti: ${money.format(round(quantity * base))} · Vendedora: ${money.format(round(quantity * (unitPrice - base)))}`;
-    if (sharing) $('ventaPropiaRepartoResumen').textContent += ' · '+($('cuentaVendedora').value || 'Sin cuenta asociada');
   }
 
   function renderProductos() {
@@ -342,7 +342,7 @@
       g.own += importeTotalVentaPropia(sale);
       const method = metodos[sale.metodoCobro] || 'Otro';
       g.payments.set(method,(g.payments.get(method)||0)+cobradoVenta(sale));
-      const seller = sale.cuentaVendedora || 'Sin cuenta';
+      const seller = sale.vendedoraPagada ? (sale.entregadoA || 'Entregado sin nombre') : 'Por entregar';
       if (parteVendedora(sale)>0) g.sellers.set(seller,(g.sellers.get(seller)||0)+parteVendedora(sale));
     }
     for (const cost of Object.values(costes)) bySale.get(cost.ventaMercadoId)?.costs.push(cost);
@@ -427,6 +427,8 @@
     if (groups.has(previous)) period.value = previous;
     const list = period.value ? actuales.filter(s => !s.anulada && (s.cierreMercado || (s.vendedoraPagada && 'anteriores')) === period.value) : active;
     $('resumenCierre').textContent = 'Cobrado ' + money.format(sumar(list, cobradoVenta)) + ' · Para ti ' + money.format(sumar(list, importeTotalVentaPropia)) + ' · Vendedora ' + money.format(sumar(list, parteVendedora));
+    const recipient = list.find(s=>s.entregadoA)?.entregadoA;
+    if (recipient) $('resumenCierre').textContent += ' · Entregado a '+recipient;
     const select = $('ventaCorregir');
     const selected = select.value;
     select.replaceChildren(...list.map(s => new Option(new Date(s.timestamp).toLocaleString('es-ES') + ' · ' + s.cantidad + ' × ' + s.productoNombre + ' · ' + money.format(cobradoVenta(s)), s.id)));
@@ -444,14 +446,9 @@
     const opening = abiertos.get(clave(name))?.apertura;
     if (cerrando || (!list.length && !opening)) return;
     const amount = sumar(list, parteVendedora);
-    const payouts = new Map();
-    for(const sale of list) {
-      const account = sale.cuentaVendedora || 'Sin cuenta';
-      if(parteVendedora(sale)>0) payouts.set(account,(payouts.get(account)||0)+parteVendedora(sale));
-    }
-    const payment = amount > 0 ? ' Confirma las entregas · ' +
-      [...payouts].map(([account,value])=>account+' '+money.format(value)).join(' · ')+'.' : '';
-    if (!await confirmar('¿Cerrar «' + (name || 'Sin mercado') + '» con ' + list.length + ' ventas? Para ti quedan ' + money.format(sumar(list, importeTotalVentaPropia)) + '.' + payment + ' Los contadores volverán a cero y se conservarán las ventas.')) return;
+    const payment = amount > 0 ? ' Confirma que has entregado '+money.format(amount)+' del reparto.' : '';
+    if (!await confirmar('¿Cerrar «' + (name || 'Sin mercado') + '» con ' + list.length + (list.length===1?' venta':' ventas') + '? Para ti quedan ' + money.format(sumar(list, importeTotalVentaPropia)) + '.' + payment + ' Los contadores volverán a cero y se conservarán las ventas.', amount > 0)) return;
+    const entregadoA = $('recibeMercado').value.trim();
     cerrando = true;
     renderVentas();
     try {
@@ -473,9 +470,9 @@
         for (const sale of list) {
           const s = logs[sale.id];
           if (!s || s.tipo !== 'venta-propia' || clave(s.mercado) !== clave(name) || !abiertas(s) || s.correccionEnCurso ||
-              s.cuentaVendedora !== sale.cuentaVendedora || cobradoVenta(s) !== cobradoVenta(sale) || parteVendedora(s) !== parteVendedora(sale)) return;
+              cobradoVenta(s) !== cobradoVenta(sale) || parteVendedora(s) !== parteVendedora(sale)) return;
           updated[sale.id] = { ...s, cierreMercado, cierreMercadoEn, cierreMercadoPor: email };
-          if (parteVendedora(s) > 0) Object.assign(updated[sale.id], { vendedoraPagada: true, vendedoraPagadaEn: cierreMercadoEn, vendedoraPagadaPor: email });
+          if (parteVendedora(s) > 0) Object.assign(updated[sale.id], { entregadoA, vendedoraPagada: true, vendedoraPagadaEn: cierreMercadoEn, vendedoraPagadaPor: email });
         }
         // Una referencia de gasto puede apuntar a una venta ya corregida.
         for (const cost of Object.values(costes)) {
@@ -512,7 +509,6 @@
     const quantity = Number(document.getElementById('ventaPropiaCantidad').value);
     const unitPrice = Number(document.getElementById('ventaPropiaPrecio').value);
     const sharing = $('ventaPropiaReparto').value === 'vendedora';
-    const cuenta = sharing ? $('cuentaVendedora').value : '';
     const base = sharing ? Number($('ventaPropiaBase').value) : unitPrice;
     const dateValue = document.getElementById('ventaPropiaFecha').value;
     const paymentMethod = document.getElementById('ventaPropiaMetodo').value;
@@ -567,8 +563,6 @@
         mercado: mercado(),
         registradaEn: Date.now(),
         modoMercado: $('mercadoReparto').value,
-        cuentaMercado: $('cuentaVendedora').value,
-        cuentaVendedora: cuenta,
         vendedoraPagada: false,
         metodoCobro: paymentMethod,
         ventaSinInventario: fueraInventario,
@@ -578,8 +572,6 @@
         detalles: notes || `${fueraInventario ? 'Venta propia por encargo fuera de inventario' : 'Venta propia'} · ${metodos[paymentMethod] || paymentMethod}`
       };
       const changes = { [`logs/${saleRef.key}`]: sale };
-      if (cuenta) changes['estadisticasVendedora/'+cuenta.replaceAll('.',',')+'/'+saleRef.key] =
-        {timestamp, unidades: quantity, parte: sale.totalVendedora};
       if (!fueraInventario) {
         changes[`productos/${productId}/ventasMercadoPendientes/${saleRef.key}`] = null;
         changes[`productos_publicos/${productId}/stock`] = updatedProduct.stock;
@@ -747,7 +739,6 @@
       $('mercadoReparto').value = active.reparto === 'vendedora' ? 'vendedora':'solo';
       renderProductos();
     }
-    $('cuentaVendedora').value = active?.cuenta || '';
     guardarContextoMercado(); $('costSession').value=''; $('periodoMercado').value = ''; renderVentas(); });
   $('ventaPropiaBase').addEventListener('input', actualizarTotal);
   $('ventaPropiaReparto').addEventListener('change', actualizarTotal);
@@ -766,8 +757,6 @@
     }
     currentUser = user;
     favoritos = Negocio.favoritos(user);
-    for(const email of INVENTARIO_CONFIG.USER_EMAILS) $('cuentaVendedora').add(new Option(email,email));
-    $('cuentaVendedora').onchange = guardarContextoMercado;
     $('favMarket').onchange = renderProductos;
     $('largeCards').onchange = () => $('ventaPropiaProductosGrid').classList.toggle('large',$('largeCards').checked);
     $('largeCards').checked = new URLSearchParams(location.search).get('modo')==='mercado';
