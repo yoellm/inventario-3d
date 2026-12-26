@@ -42,10 +42,10 @@
   const round = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
   const $ = id => document.getElementById(id);
 
-  function confirmar(message, entrega = false) {
+  function confirmar(message, entrega = false, accion = 'Confirmar') {
     $('entregaMercado').hidden = !entrega;
     $('recibeMercado').value = '';
-    $('marketConfirmAccept').textContent = entrega ? 'Confirmar entrega' : 'Confirmar';
+    $('marketConfirmAccept').textContent = entrega ? 'Confirmar entrega' : accion;
     const dialog = $('marketConfirmDialog');
     $('marketConfirmText').textContent = message;
     return new Promise(resolve => {
@@ -437,6 +437,15 @@
       star.textContent = favoritos.has(id)?'★':'☆';
       star.onclick = ()=>{favoritos.toggle(id);renderProductos();};
       wrap.append(card,star);
+      if (units && $('elegirVenta')) {
+        const correct = document.createElement('button');
+        correct.type = 'button';
+        correct.className = 'sale-correct';
+        correct.textContent = '↶ Corregir';
+        correct.setAttribute('aria-label','Corregir venta de '+product.nombre);
+        correct.onclick = () => elegirVenta(id,correct);
+        wrap.append(correct);
+      }
       return wrap;
     });
 
@@ -528,12 +537,47 @@
     finally {button.disabled=false;}
   };
 
+  function resumenOperacion(sale) {
+    const fecha = new Date(Number(sale.registradaEn || sale.timestamp));
+    return fecha.toLocaleString('es-ES',{dateStyle:'short',timeStyle:'medium'})+' · '+
+      sale.cantidad+' × '+sale.productoNombre+' · '+money.format(cobradoVenta(sale))+' · '+(metodos[sale.metodoCobro] || 'Otro');
+  }
+
+  const porRegistro = (a,b) => Number(b.registradaEn || b.timestamp)-Number(a.registradaEn || a.timestamp);
+
+  function elegirVenta(id,button) {
+    const opciones = ventas.filter(s=>delMercado(s) && abiertas(s) && s.productoId===id && !s.correccionEnCurso).sort(porRegistro);
+    if (!opciones.length) return toast('Esta venta ya se está corrigiendo.','error');
+    if (opciones.length===1) return window.corregirVentaPropia(opciones[0].id,button);
+    const dialog = $('elegirVenta');
+    $('opcionesVenta').replaceChildren(...opciones.map(sale=>{
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'sale-correct';
+      option.textContent = resumenOperacion(sale);
+      option.onclick = () => {
+        dialog.close();
+        window.corregirVentaPropia(sale.id,button);
+      };
+      return option;
+    }));
+    dialog.showModal();
+  }
+
   function renderVentas() {
     estadoCompartido();
     compararMercados();
     const actuales = ventas.filter(delMercado);
     const active = actuales.filter(abiertas);
     actualizarVendidos(active);
+    const latest = $('ultimaVenta');
+    if (latest) {
+      const last = active.filter(s=>!s.correccionEnCurso).sort(porRegistro)[0];
+      latest.hidden = !last;
+      latest.textContent = last ? '↶ Corregir última venta · '+last.cantidad+' × '+last.productoNombre+' · '+money.format(cobradoVenta(last)) : '';
+      latest.onclick = last ? ()=>window.corregirVentaPropia(last.id,latest) : null;
+      latest.disabled = !last;
+    }
     const pending = sumar(active, parteVendedora);
     $('tituloMercado').textContent = 'Saldo abierto · ' + (mercado() || 'Sin mercado');
     $('ventasPropiasIngresos').textContent = money.format(sumar(active, importeTotalVentaPropia));
@@ -740,21 +784,24 @@
   window.corregirVentaPropia = async function (saleId, button) {
     if (!navigator.onLine) return toast('Necesitas conexión para corregir ventas.', 'error');
     const sale = ventas.find(item => item.id === saleId);
-    if (!sale || sale.anulada) return;
+    if (!sale || sale.anulada || sale.correccionEnCurso || !delMercado(sale)) return toast('La venta ya no está disponible.','error');
     const fueraInventario = sale.ventaSinInventario === true || !sale.productoId;
     const correctionEffect = fueraInventario
       ? 'Se anulará el ingreso. El stock no se modificará.'
       : 'El stock volverá a sumarse.';
-    if (!await confirmar(`¿Corregir la venta de ${sale.cantidad} unidad(es) de "${sale.productoNombre}"? ${correctionEffect}${sale.vendedoraPagada ? " Ya entregaste la parte de la vendedora: acordad su devolución." : ""}`)) return;
+    const aviso = sale.vendedoraPagada ? ' Ya entregaste la parte de la vendedora. Acordad su devolución.' : '';
+    if (!await confirmar('¿Anular esta venta completa? '+resumenOperacion(sale)+'. '+correctionEffect+aviso,false,'Anular venta')) return;
     button.disabled = true;
     let restoredStock = false;
     let claimed = false;
     try {
       const claim = await runTransaction(ref(db, `logs/${saleId}`), current => {
-        if (!current || current.anulada || current.correccionEnCurso) return;
+        if (!current || current.anulada || current.correccionEnCurso ||
+            current.cierreMercado !== sale.cierreMercado || current.vendedoraPagada !== sale.vendedoraPagada ||
+            current.cantidad !== sale.cantidad || cobradoVenta(current) !== cobradoVenta(sale)) return;
         return { ...current, correccionEnCurso: true };
       });
-      if (!claim.committed) throw new Error('Esta venta ya está corregida o se está corrigiendo.');
+      if (!claim.committed) throw new Error('La venta ha cambiado. Revisa el mercado antes de corregirla.');
       claimed = true;
       sale.anulada = true;
       if (!fueraInventario) {

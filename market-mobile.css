@@ -150,3 +150,17 @@ body:has(.market-dialog[open]) { overflow: hidden; }
 .has-sales .market-sold { color:white; background:#6136a5; }
 .large .market-counters { justify-content:center; margin-top:auto; }
 .large .market-sold { font-size:15px; }
+
+.direct-sales-page button.sale-correct {
+  display:block; width:100%; min-width:0; min-height:44px; margin:0;
+  padding:9px 10px; white-space:normal; overflow-wrap:anywhere; line-height:1.4;
+  color:#58358e; background:#f6f1fc; border:1px solid #d6c6ed;
+  border-radius:12px; box-shadow:none; font-size:14px; font-weight:600;
+}
+.direct-sales-page button.sale-correct:hover { background:#e9defa; }
+.direct-sales-page button.sale-correct:focus-visible { outline:3px solid #7845b6; outline-offset:2px; }
+.direct-sales-page #ultimaVenta { margin-bottom:14px; }
+.direct-sales-page #ultimaVenta[hidden] { display:none; }
+.market-item:has(.sale-correct) { grid-template-rows:1fr auto; gap:5px; }
+#opcionesVenta { display:grid; gap:10px; }
+#opcionesVenta button.sale-correct { text-align:left; padding:14px; }

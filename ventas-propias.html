@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Mundo Azul">
   <link rel="stylesheet" href="theme-dark.css">
   <link rel="stylesheet" href="operations-modern.css">
-  <link rel="stylesheet" href="market-mobile.css">
+  <link rel="stylesheet" href="market-mobile.css?v=55">
   <link rel="stylesheet" href="negocio.css">
 </head>
 <body class="secondary-page operations-page direct-sales-page">
@@ -90,6 +90,11 @@
           <div><span>Total cobrado</span><strong id="ventasPropiasCobrado"></strong></div>
           <div><span>Unidades</span><strong id="ventasPropiasUnidades"></strong></div>
         </section>
+        <button type="button" id="ultimaVenta" class="sale-correct" hidden></button>
+        <dialog id="elegirVenta" class="market-dialog" aria-labelledby="elegirTitulo">
+          <div class="market-dialog-head"><h2 id="elegirTitulo">¿Qué venta quieres corregir?</h2><button type="button" aria-label="Cerrar" onclick="this.closest('dialog').close()">×</button></div>
+          <div id="opcionesVenta"></div>
+        </dialog>
         <div class="market-tools">
           <button type="button" id="cerrarMercado" disabled>Cerrar mercado</button>
           <details id="ajustesMercado">
@@ -180,7 +185,7 @@
   <script src="firebase-config.js?v=54" defer></script>
   <script src="app-bootstrap.js?v=54" defer></script>
   <script src="negocio.js?v=54" defer></script>
-<script src="ventas-propias.js?v=54" defer></script>
+<script src="ventas-propias.js?v=55" defer></script>
   <script src="pwa-register.js" defer></script>
 </body>
 </html>
