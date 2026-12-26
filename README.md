@@ -80,3 +80,8 @@ El resultado financiero mostrado es orientativo y anterior a impuestos. Las vent
 
 ### Estadísticas
 El administrador ve su parte antes de gastos, con las ventas de inventario y de mercados, descontando las correcciones en la fecha del movimiento. El resumen económico incluye encargos y productos retirados. Las cuentas de venta ven solo sus unidades y su parte por mes. Las ventas de Inventario se atribuyen a la cuenta que registra el movimiento. Al abrir el panel de administración de estadísticas se incorporan las operaciones antiguas que conservan ambos importes y la cuenta de venta. Los mercados sin vendedora identificada no se atribuyen a ninguna cuenta.
+
+### Inicio, mercados y objetivos
+- Inicio muestra el neto de hoy y del mes, importes pendientes, Próximo stock, últimas operaciones y productos con hasta cinco unidades. Las previsiones usan las unidades netas de 30 días para avisar con siete días de cobertura y proponen cubrir catorce descontando las entradas previstas. Sin ventas usa 90 días y puede incluir productos nuevos.
+- En Mis ventas selecciona el mercado y la cuenta de reparto antes de vender. Cada venta asignada y su corrección actualizan las estadísticas de esa cuenta. Tras la primera venta puedes registrar gastos en Rentabilidad. Se guardan en Finanzas y se vinculan a la sesión. La comparativa suma los cobros por método y ordena las sesiones por tu parte menos gastos asociados.
+- Favoritos y objetivo mensual se guardan por usuario en el navegador. El neto de Estadísticas incluye gastos recurrentes devengados. Se compara el mes en curso con los mismos días del mes anterior y del año anterior. El ranking mide ingresos de Yoel antes de gastos.

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5fa">
+  <title>Inicio · Mundo Azul</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mundo Azul">
+  <link rel="stylesheet" href="theme-dark.css">
+  <link rel="stylesheet" href="operations-modern.css">
+  <link rel="stylesheet" href="market-mobile.css">
+  <link rel="stylesheet" href="negocio.css">
+</head>
+<body class="secondary-page operations-page direct-sales-page">
+  <header class="app-header">
+    <img src="logo.png" class="logo-app" alt="Mundo Azul">
+    <div class="app-header-text">
+      <h2>Mundo Azul</h2>
+      <p class="hero-subtitle">Gestión de inventario y ventas</p>
+    </div>
+  </header>
+
+  <nav class="app-nav" aria-label="Navegación principal">
+    <a class="active nav-admin-only" href="inicio.html">Inicio</a>
+    <a href="index.html">Inventario</a>
+    <a href="stock.html">Stock</a>
+    <a href="novedades.html">Novedades</a>
+    <a class="nav-admin-only" href="ventas-propias.html">Mis ventas</a>
+    <a class="nav-admin-only" href="dev3d-studio/index.html">DEV3D Studio</a>
+    <a class="nav-admin-only" href="estadisticas.html">Estadísticas</a>
+    <a class="nav-admin-only" href="logs.html">Movimientos</a>
+    <a class="nav-admin-only" href="gastos.html">Finanzas</a>
+    <a href="scanner.html">Escáner QR</a>
+  </nav>
+
+  <main class="operations-shell">
+  <p id="carga" role="status">Cargando resumen…</p>
+  <div id="panel" hidden>
+    <section class="card biz"><h1>Resumen de hoy</h1>
+      <div class="biz-metrics"><a href="estadisticas.html">Neto de hoy<strong id="hoy"></strong></a><a href="gastos.html">Neto del mes<strong id="mes"></strong></a><a href="index.html">Por recibir de Inventario<strong id="pendiente"></strong></a><a href="ventas-propias.html">Por entregar en mercados<strong id="entregar"></strong></a></div>
+      <a class="biz-action" href="ventas-propias.html?modo=mercado#ventaPropiaInventarioPicker">Abrir modo mercado</a>
+    </section>
+    <div class="biz-grid">
+      <section class="card biz"><h2>Por fabricar</h2><p>Unidades anotadas en Próximo stock.</p><div class="biz-list" id="fabricar"></div></section>
+      <section class="card biz"><h2>Reponer pronto</h2><p>Stock para 7 días o menos según las ventas de los últimos 30 días. Sugerencia para cubrir 14 días.</p><div class="biz-list" id="reponer"></div></section>
+      <section class="card biz"><h2>Stock bajo</h2><p>Hasta 5 unidades en inventario.</p><div class="biz-list" id="bajo"></div></section>
+      <section class="card biz"><h2>Sin ventas en 90 días</h2><p>Artículos con stock. Puede incluir altas recientes.</p><div class="biz-list" id="inactivos"></div></section>
+      <section class="card biz"><h2>Últimos movimientos</h2><div class="biz-list" id="recientes"></div><a href="logs.html">Ver movimientos</a></section>
+    </div>
+  </div></main>
+  <script src="firebase-config.js" defer></script><script src="app-bootstrap.js" defer></script>
+  <script src="negocio.js" defer></script><script src="inicio.js" defer></script><script src="pwa-register.js" defer></script>
+</body></html>

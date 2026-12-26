@@ -22,6 +22,8 @@ const liquidacionesRef = ref(db, "liquidaciones");
 const gastosRef = ref(db, "gastos");
 
 let productos = {};
+let favoritos;
+window.marcarFavorito = id => { favoritos.toggle(id); renderTablaSolo(); };
 let totalesGlobales = { yoel: 0, laura: 0, vendidos: 0, reservados: 0 };
 let editId = null;
 let ocultosIndexCount = 0;
@@ -813,7 +815,7 @@ window.clearSearch = () => {
 };
 
 window.actualizarContadoresFiltrados = (count, stockTotal) => {
-  document.getElementById('productosVisibles').textContent = `${count} productos`;
+  document.getElementById('productosVisibles').textContent = `${count} ${count===1?'producto':'productos'}`;
   document.getElementById('stockVisible').textContent = `${stockTotal} unidades`;
 };
 
@@ -1350,7 +1352,7 @@ window.renderOcultosIndex = () => {
   tbody.innerHTML = ocultos.map(([id, p]) => `
     <tr class="fila-oculta-index">
       <td>
-        <button class="producto-link" onclick="abrirFichaProducto('${id}')">${escaparHtml(p?.nombre || '')}</button>
+    <button class="producto-link" onclick="abrirFichaProducto('${id}')">${escaparHtml(p?.nombre || '')}</button>
       </td>
       <td>
         ${p?.imagen
@@ -1375,6 +1377,7 @@ window.renderTablaSolo = () => {
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const terms = normalize(document.getElementById('buscar').value).trim().split(/\s+/).filter(Boolean);
   const productosOrdenados = ordenarProductos(productos);
+  if (favoritos) productosOrdenados.sort(([a],[b])=> Number(favoritos.has(b))-Number(favoritos.has(a)));
   const tabla = document.getElementById('tabla');
 
   let html = '';
@@ -1384,6 +1387,7 @@ window.renderTablaSolo = () => {
   for (const [id, p] of productosOrdenados) {
     const searchable = normalize(`${p?.nombre || ''} ${id} ${p?.codigo || ''} ${p?.referencia || ''}`);
     if (!terms.every(term => searchable.includes(term))) continue;
+    if (document.getElementById('soloFavoritos').checked && !favoritos?.has(id)) continue;
     if (document.getElementById('soloStock').checked && Number(p.stock || 0) <= 0) continue;
     if (productoOcultoEnIndex(p)) continue;
 
@@ -1428,6 +1432,7 @@ window.renderTablaSolo = () => {
         }
       </div>
     </div>
+        <button class="biz-star" aria-label="Favorito" aria-pressed="${!!favoritos?.has(id)}" onclick="marcarFavorito('${id}')">${favoritos?.has(id)?'★':'☆'}</button>
     <button class="producto-link" onclick="abrirFichaProducto('${id}')">
       ${escaparHtml(p.nombre || '')}
       ${p.porEncargo === true ? '<span class="inventory-order-chip">Por encargo</span>' : ''}
@@ -2001,6 +2006,7 @@ function checkUserRole() {
 
   document.body.classList.add('auth-nav-visible');
 
+  favoritos = Negocio.favoritos(currentUser);
   const requestedPage = window.INVENTARIO_BOOT.requestedPrivatePage(userRole);
   if (requestedPage) {
     window.location.replace(requestedPage);

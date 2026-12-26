@@ -104,53 +104,7 @@
       };
     }
 
-    function dentroPeriodo(fecha, desde, hasta) {
-      return !!fecha && (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
-    }
-
-    function diasEnMes(anio, mesCero) {
-      return new Date(anio, mesCero + 1, 0).getDate();
-    }
-
-    function expandirGasto(id, gasto, desde, hasta) {
-      const base = { id, ...(gasto || {}) };
-      if (gasto?.recurrente !== true) {
-        return dentroPeriodo(String(base.fecha || ''), desde, hasta) ? [base] : [];
-      }
-
-      const inicioTexto = String(gasto.fecha || '');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioTexto)) return [];
-      const [anioInicio, mesInicio, diaInicio] = inicioTexto.split('-').map(Number);
-      const hoy = localYmd();
-      let limite = hasta && hasta < hoy ? hasta : hoy;
-      const fechaFin = String(gasto.fechaFin || '');
-      if (fechaFin && fechaFin < limite) limite = fechaFin;
-      if (inicioTexto > limite) return [];
-
-      const cuotas = [];
-      let anio = anioInicio;
-      let mesCero = mesInicio - 1;
-      for (let guard = 0; guard < 1200; guard += 1) {
-        const dia = Math.min(diaInicio, diasEnMes(anio, mesCero));
-        const fechaCuota = `${anio}-${String(mesCero + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-        if (fechaCuota > limite) break;
-        if (fechaCuota >= inicioTexto && dentroPeriodo(fechaCuota, desde, hasta)) {
-          cuotas.push({
-            ...base,
-            fecha: fechaCuota,
-            fechaSerie: inicioTexto,
-            esCuotaRecurrente: true,
-            claveCuota: fechaCuota.slice(0, 7)
-          });
-        }
-        mesCero += 1;
-        if (mesCero > 11) {
-          mesCero = 0;
-          anio += 1;
-        }
-      }
-      return cuotas;
-    }
+    const { dentroPeriodo, expandirGasto } = Negocio;
 
     function calcularVentas(desde, hasta) {
       const resultado = { unidades: 0, paraYoel: 0, cobrado: 0 };

@@ -1,6 +1,7 @@
 (function () {
   let firebasePromise = null;
   const PRIVATE_PAGES = new Set([
+    'inicio.html',
     'stock.html',
     'novedades.html',
     'ventas-propias.html',

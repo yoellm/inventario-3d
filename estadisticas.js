@@ -18,6 +18,7 @@ const logsRef = ref(db, "logs");
 
 let productos = {};
 let logs = {};
+let gastos = null;
 let filasFiltradas = [];
 let totalVendidosGlobalRef = 0;
 let ventasChart = null;
@@ -96,7 +97,7 @@ function panelVendedora(user) {
   panel.className = 'card';
   panel.innerHTML = `
     <h1>Mis estadísticas</h1>
-    <p>Ventas y correcciones de Inventario registradas con tu cuenta. Tu parte es la diferencia entre el cobro y el importe para Yoel.</p>
+    <p>Operaciones de Inventario y ventas de mercado asignadas a tu cuenta. Tu parte es la diferencia entre el cobro y el importe para Yoel.</p>
     <label>Mes <input type="month" id="mesVendedora"></label>
     <div class="grid-top">
       <div class="kpi green"><div class="label">Tu parte del mes</div><div class="value" id="parteMes">…</div></div>
@@ -160,6 +161,8 @@ function prepararFechas(){
 }
 
 function cargarDatos(){
+  Negocio.objetivo(auth.currentUser?.uid || 'admin');
+  onValue(ref(db, 'gastos'), snap => { gastos = snap.val() || {}; renderTodo(); });
   onValue(productosRef, snap => {
     productos = snap.val() || {};
     renderTodo();
@@ -194,6 +197,7 @@ window.renderTodo = () => {
   renderChartsYPeriodos();
   renderResumenMensual();
   renderRankingMeses();
+  if (gastos) Negocio.estadisticas(logs, productos, gastos, historialGlobal);
 };
 
 window.aplicarFiltros = () => renderTodo();
@@ -230,34 +234,8 @@ function construirFilas(){
   });
 }
 
-function calcularHistorialDesdeLogs(desde = '', hasta = ''){
-  const porProducto = Object.create(null);
-  const ventasPorDia = {}, ingresosPorDia = {}, cobrosPorDia = {};
-  for (const log of Object.values(logs)) {
-    if (!log?.timestamp || !['venta','venta-desde-reserva','venta-propia','eliminacion-venta','eliminacion-venta-propia'].includes(log.tipo)) continue;
-    const fecha = ymd(log.timestamp);
-    if (!esFechaDentro(fecha, desde, hasta)) continue;
-    const id = log.productoId || '';
-    const p = productos[id] || {};
-    const directa = log.tipo.endsWith('-propia');
-    const signo = log.tipo.startsWith('eliminacion') ? -1 : 1;
-    const cantidad = Math.abs(Number(log.cantidad || 0));
-    const detalles = String(log.detalles || '');
-    const base = log.precioyoel ?? log.precioBea ?? detalles.match(/(?:yoel|Bea):?€?\s*([0-9.]+)/i)?.[1] ?? p.yoel ?? p.bea ?? 0;
-    const precio = log.precioLaura ?? detalles.match(/Laura:?€?\s*([0-9.]+)/i)?.[1] ?? p.laura ?? 0;
-    const propio = Number(directa
-      ? log.totalVentaPropia ?? log.totalyoel ?? log.totalLaura ?? (log.precioVentaPropia ?? base) * cantidad
-      : log.totalyoel ?? log.totalBea ?? base * cantidad);
-    const cobrado = Number(directa ? log.totalCobrado ?? propio : log.totalLaura ?? precio * cantidad);
-    const row = porProducto[id] ??= { vendidos: 0, yoelTotal: 0, lauraTotal: 0 };
-    row.vendidos += signo * cantidad;
-    row.yoelTotal += signo * propio;
-    row.lauraTotal += signo * cobrado;
-    ventasPorDia[fecha] = (ventasPorDia[fecha] || 0) + signo * cantidad;
-    ingresosPorDia[fecha] = (ingresosPorDia[fecha] || 0) + signo * propio;
-    cobrosPorDia[fecha] = (cobrosPorDia[fecha] || 0) + signo * cobrado;
-  }
-  return { porProducto, ventasPorDia, ingresosPorDia, cobrosPorDia };
+function calcularHistorialDesdeLogs(desde, hasta) {
+  return Negocio.historial(logs, productos, desde, hasta);
 }
 
 function filtrarYOrdenar(data){

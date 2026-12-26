@@ -463,6 +463,7 @@ canvas{width:100% !important;max-height:390px !important}
 <link rel="stylesheet" href="theme-dark.css">
 <link rel="stylesheet" href="analytics-modern.css">
 
+  <link rel="stylesheet" href="negocio.css">
 </head>
 <body class="secondary-page stats-page">
 <header class="app-header">
@@ -474,6 +475,7 @@ canvas{width:100% !important;max-height:390px !important}
 </header>
 
 <nav class="app-nav" aria-label="Navegación principal">
+    <a class="nav-admin-only" href="inicio.html">Inicio</a>
   <a href="index.html">Inventario</a>
   <a href="stock.html">Stock</a>
   <a href="novedades.html">Novedades</a>
@@ -489,12 +491,14 @@ canvas{width:100% !important;max-height:390px !important}
 <div class="page-intro-copy">
   <span class="page-eyebrow">ANÁLISIS</span>
   <h1>Estadísticas</h1>
-  <p>Tu parte de Inventario y Mis ventas después del reparto. Consulta el beneficio tras gastos en <a href="gastos.html">Finanzas</a>.</p>
+  <p>El neto descuenta los <a href="gastos.html">gastos registrados</a> de tu parte de Inventario y Mis ventas.</p>
 </div>
 <div id="status" class="admin">Cargando...</div>
 </div>
 
 <div class="grid-top">
+  <div class="kpi green"><div class="label">Beneficio neto del periodo</div><div class="value" id="netoPeriodo">…</div></div>
+  <div class="kpi red"><div class="label">Gastos del periodo</div><div class="value" id="costePeriodo">…</div></div>
   <div class="kpi green"><div class="label">Para ti · antes de gastos</div><div class="value" id="kpiyoel">€0.00</div></div>
   <div class="kpi blue"><div class="label">Total cobrado</div><div class="value" id="kpiLaura">€0.00</div></div>
   <div class="kpi yellow"><div class="label">Ganancia vendedora</div><div class="value" id="kpiDiferencia">€0.00</div></div>
@@ -571,6 +575,16 @@ canvas{width:100% !important;max-height:390px !important}
   <div id="resumenFechas" style="margin-top:14px"></div>
 </div>
 
+<div class="biz-grid">
+  <section class="card biz"><h2>Objetivo de beneficio mensual</h2>
+    <strong id="avance" aria-live="polite"></strong><progress id="progreso" max="1" hidden></progress>
+    <form id="metaForm"><label>Meta en este dispositivo (€)<input type="number" step=".01" min="0" id="objetivo" placeholder="Sin meta"></label><button>Guardar</button></form>
+    <h3>Variación del neto hasta hoy</h3><div id="comparativas" class="biz-list"></div>
+    <small>Comparado con los mismos días de cada mes.</small>
+  </section>
+  <section class="card biz"><h2>Beneficio acumulado este año</h2><div class="chart-wrap"><canvas id="acumulado"></canvas></div></section>
+  <section class="card biz"><h2>Productos que más te aportan</h2><p>Tu parte del periodo, antes de gastos.</p><div id="rentables" class="biz-list"></div></section>
+</div>
 <div class="card">
   <h2>Producto destacado</h2>
   <div id="productoDestacadoWrap"></div>
@@ -708,6 +722,7 @@ canvas{width:100% !important;max-height:390px !important}
 
 <script src="firebase-config.js" defer></script>
 <script src="app-bootstrap.js" defer></script>
+<script src="negocio.js" defer></script>
 <script src="estadisticas.js" defer></script>
 <script src="pwa-register.js" defer></script>
 

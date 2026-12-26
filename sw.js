@@ -1,8 +1,12 @@
 const CACHE_PREFIX = 'mundo-azul-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v47`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v48`;
 const APP_SHELL = [
   './',
   './index.html',
+  './inicio.html',
+  './inicio.js',
+  './negocio.js',
+  './negocio.css',
   './offline.html',
   './styles.css',
   './logo.png',

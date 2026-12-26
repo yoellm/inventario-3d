@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme-dark.css">
   <link rel="stylesheet" href="market-mobile.css">
+  <link rel="stylesheet" href="negocio.css">
 </head>
 <body>
 
@@ -26,6 +27,7 @@
   </header>
 
   <nav class="app-nav" aria-label="Navegación principal">
+    <a class="nav-admin-only" href="inicio.html">Inicio</a>
     <a class="active" href="index.html">Inventario</a>
     <a href="stock.html">Stock</a>
     <a href="novedades.html">Novedades</a>
@@ -128,6 +130,7 @@
           <div id="stockVisible">0 unidades</div>
         </div>
 
+        <label class="inventory-stock-filter"><input type="checkbox" id="soloFavoritos" onchange="programarRender()"> ★ Favoritos</label>
         <label class="inventory-stock-filter"><input type="checkbox" id="soloStock" onchange="programarRender()"> Solo con stock</label>
         <label class="inventory-stock-filter inventory-quick-filter"><input type="checkbox" id="consultaRapida" onchange="document.body.classList.toggle('inventory-price-mode', this.checked)"> Consulta rápida de precios</label>
         <div class="orden-wrap">
@@ -543,6 +546,7 @@
 <script src="firebase-config.js" defer></script>
 <script src="app-bootstrap.js" defer></script>
   <script src="audit.js" defer></script>
+<script src="negocio.js" defer></script>
 <script src="index.js" defer></script>
 
 <script src="pwa-register.js" defer></script>

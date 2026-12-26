@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="theme-dark.css">
   <link rel="stylesheet" href="operations-modern.css">
   <link rel="stylesheet" href="market-mobile.css">
+  <link rel="stylesheet" href="negocio.css">
 </head>
 <body class="secondary-page operations-page direct-sales-page">
   <header class="app-header">
@@ -25,6 +26,7 @@
   </header>
 
   <nav class="app-nav" aria-label="Navegación principal">
+    <a class="nav-admin-only" href="inicio.html">Inicio</a>
     <a href="index.html">Inventario</a>
     <a href="stock.html">Stock</a>
     <a href="novedades.html">Novedades</a>
@@ -53,6 +55,7 @@
           <label><span>Mercado o evento</span><input id="ventaPropiaMercado" list="mercadosDisponibles" autocomplete="off" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
           <label><span>Cómo vas a vender</span><select id="mercadoReparto"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
         </div>
+        <div class="biz"><label>Vendedora para las próximas ventas con reparto<select id="cuentaVendedora"><option value="">Sin cuenta asociada</option></select></label></div>
         <datalist id="mercadosDisponibles"></datalist>
         <h2 id="tituloMercado">Mercado actual</h2>
         <section id="mercadoResumen" aria-labelledby="tituloMercado" aria-live="polite">
@@ -73,6 +76,21 @@
             </div>
           </details>
         </div>
+        <details class="biz biz-market">
+          <summary>Rentabilidad, gastos y comparativa de mercados</summary>
+          <p>Selecciona una sesión abierta o cerrada tras registrar la primera venta. Los gastos se guardan en Finanzas y se restan de tu parte.</p>
+          <form id="costForm">
+            <label>Sesión<select id="costSession" required></select></label>
+            <label>Concepto<input id="costLabel" required maxlength="80" placeholder="Puesto, gasolina, comida…" list="tiposCoste"></label>
+            <datalist id="tiposCoste"><option>Puesto</option><option>Gasolina</option><option>Comida</option></datalist>
+            <label>Importe (€)<input id="costValue" required type="number" min=".01" step=".01" inputmode="decimal"></label>
+            <label>Fecha<input id="costDate" required type="date"></label>
+            <button type="submit">Guardar gasto</button>
+          </form>
+          <p>De mayor a menor beneficio. Puedes editar los gastos en <a href="gastos.html">Finanzas</a>.</p>
+          <div id="marketHistory"></div>
+        </details>
+        <div class="market-tools"><label><input id="largeCards" type="checkbox"> Modo mercado</label><label><input type="checkbox" id="favMarket"> ★ Favoritos</label></div>
         <div class="market-tools"><label><input id="mercadoSoloStock" type="checkbox" checked> Solo con stock</label><span id="mercadoProductCount" role="status"></span><button type="button" class="material-outlined" onclick="abrirVentaMercado(true)">Venta fuera del inventario</button></div>
             <div id="ventaPropiaInventarioPicker" class="product-picker span-2">
               <input id="ventaPropiaProducto" type="hidden" value="">
@@ -129,7 +147,8 @@
   <div id="ventasPropiasToast" class="operations-toast" role="status"></div>
   <script src="firebase-config.js" defer></script>
   <script src="app-bootstrap.js" defer></script>
-  <script src="ventas-propias.js" defer></script>
+  <script src="negocio.js" defer></script>
+<script src="ventas-propias.js" defer></script>
   <script src="pwa-register.js" defer></script>
 </body>
 </html>
