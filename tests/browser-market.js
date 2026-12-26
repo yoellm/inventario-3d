@@ -34,7 +34,14 @@ async (page) => {
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 10, 'Sale should subtract stock');
   await page.evaluate(() => { __testDB.productos.dragon.yoel = 6; __testNotify(); });
   check(await page.evaluate(() => Object.values(__testDB.logs)[0].totalVentaPropia) === 10, 'Old sales must retain original prices');
+  check(await page.locator('.market-sold').innerText()==='Vendidas 2','multi-unit count');
+  await page.check('#soloVendidosMercado');
+  await page.evaluate(()=>{__testDB.productos.dragon.stock=0; __testNotify();});
+  check(await page.locator('.product-choice').isDisabled(),'Sold out item remains visible');
+  await page.evaluate(()=>{__testDB.productos.dragon.stock=10; __testNotify();});
+  await page.check('#mercadoSoloStock');
   await page.locator('#ventaPropiaMercado').fill('otro');
+  check(await page.locator('.market-sold').innerText()==='Vendidas 0','market isolation');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('0,00'), 'Market filter should filter totals');
   await page.locator('#ventaPropiaMercado').fill('navidad');
   await page.locator('#cerrarMercado').click();

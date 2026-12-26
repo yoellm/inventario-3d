@@ -142,3 +142,11 @@ body:has(.market-dialog[open]) { overflow: hidden; }
 #entregaMercado small { color:var(--md-muted); }
 .market-confirm .market-dialog-actions { flex-wrap:wrap; }
 #resumenCierre { overflow-wrap:anywhere; }
+
+.market-counters { grid-column:2; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.market-sold { display:inline-flex; align-items:center; min-height:28px; padding:0 10px; border-radius:9px; font-size:13px; font-weight:700; color:#595465; background:#efedf3; white-space:nowrap; }
+.market-inventory button.product-choice.has-sales { border-color:#9673c7; }
+.market-inventory button.product-choice.has-sales:disabled { opacity:1; }
+.has-sales .market-sold { color:white; background:#6136a5; }
+.large .market-counters { justify-content:center; margin-top:auto; }
+.large .market-sold { font-size:15px; }

@@ -246,6 +246,20 @@
       : `Para ti: ${money.format(round(quantity * base))} · Vendedora: ${money.format(round(quantity * (unitPrice - base)))}`;
   }
 
+  let vendidosMercado = new Map();
+
+  function actualizarVendidos(active) {
+    const next = new Map();
+    for (const sale of active) {
+      if (!sale.productoId || sale.ventaSinInventario) continue;
+      next.set(sale.productoId, (next.get(sale.productoId) || 0) + Number(sale.cantidad || 0));
+    }
+    const changed = next.size !== vendidosMercado.size ||
+      [...next].some(([id, n]) => vendidosMercado.get(id) !== n);
+    vendidosMercado = next;
+    if (changed) renderProductos();
+  }
+
   function renderProductos() {
     const selectedInput = document.getElementById('ventaPropiaProducto');
     const selected = selectedInput.value;
@@ -255,7 +269,9 @@
     const entries = Object.entries(productos)
       .filter(([, product]) => String(product?.nombre || '').trim())
       .filter(([id, product]) => !search || search.split(/\s+/).every(term => normalizar(`${product.nombre} ${id} ${product.codigo || ''} ${product.referencia || ''}`).includes(term)))
-      .filter(([, product]) => !$('mercadoSoloStock').checked || Number(product.stock || 0) > 0)
+      .filter(([id, product]) => $('soloVendidosMercado').checked
+        ? vendidosMercado.has(id)
+        : !$('mercadoSoloStock').checked || Number(product.stock || 0) > 0)
       .filter(([id]) => !$('favMarket').checked || favoritos.has(id))
       .sort((a, b) => Number(favoritos.has(b[0]))-Number(favoritos.has(a[0])) || String(a[1].nombre).localeCompare(String(b[1].nombre), 'es', { sensitivity: 'base' }));
 
@@ -303,7 +319,15 @@
       const availability = document.createElement('span');
       availability.className = `product-choice-stock ${stock <= 0 ? 'out' : stock <= 3 ? 'low' : 'available'}`;
       availability.textContent = stock <= 0 ? 'Agotado' : `${stock} en stock`;
-      card.append(imageWrap, info, availability);
+      const units = vendidosMercado.get(id) || 0;
+      const counters = document.createElement('span');
+      counters.className = 'market-counters';
+      const sold = document.createElement('span');
+      sold.className = 'market-sold';
+      sold.textContent = 'Vendidas ' + units;
+      card.classList.toggle('has-sales', units > 0);
+      counters.append(sold, availability);
+      card.append(imageWrap, info, counters);
       const wrap = document.createElement('div');
       wrap.className = 'market-item';
       const star = document.createElement('button');
@@ -408,6 +432,7 @@
     compararMercados();
     const actuales = ventas.filter(delMercado);
     const active = actuales.filter(abiertas);
+    actualizarVendidos(active);
     const pending = sumar(active, parteVendedora);
     $('tituloMercado').textContent = 'Saldo abierto · ' + (mercado() || 'Sin mercado');
     $('ventasPropiasIngresos').textContent = money.format(sumar(active, importeTotalVentaPropia));
@@ -731,7 +756,12 @@
   document.getElementById('buscarProductoVentaPropia').addEventListener('input', renderProductos);
   document.getElementById('ventaPropiaCantidad').addEventListener('input', actualizarTotal);
   document.getElementById('ventaPropiaPrecio').addEventListener('input', actualizarTotal);
-  $('mercadoSoloStock').addEventListener('change', renderProductos);
+  for (const [id, other] of [['mercadoSoloStock','soloVendidosMercado'],['soloVendidosMercado','mercadoSoloStock']]) {
+    $(id).onchange = () => {
+      if ($(id).checked) $(other).checked = false;
+      renderProductos();
+    };
+  }
   $('mercadoReparto').addEventListener('change', () => { guardarContextoMercado(); renderProductos(); });
   $('ventaPropiaMercado').addEventListener('input', () => {
     const active = abiertos.get(clave(mercado()));

@@ -36,6 +36,11 @@ async page=>{
    await sync(other,page);
    await sell(page);
    await sync(page,other);
+   for(const tab of [other,page]) {
+     check(await tab.locator('.market-sold').first().innerText()==='Vendidas 2','shared unit count');
+     await tab.locator('.market-sold').first().scrollIntoViewIfNeeded();
+     await tab.screenshot({path:path+'sold'+tab.viewportSize().width+'.png'});
+   }
    check(await other.innerText('#ventasPropiasUnidades')==='2','total');
    check(await other.evaluate(()=>__testDB.productos.dragon.stock)===10,'stock');
    await other.evaluate(()=>{localStorage.clear();sessionStorage.setItem('mockDB',JSON.stringify(__testDB));});
@@ -60,6 +65,7 @@ async page=>{
    await other.screenshot({path:path+'entrega390.png'});
    await other.click('#marketConfirmAccept');
    await sync(other,page);
+   check(await page.locator('.market-sold').first().innerText()==='Vendidas 0','reset on close');
    check(await page.innerText('#ventasPropiasUnidades')==='0','closed');
    check(await page.evaluate(()=>Object.values(__testDB.logs).filter(l=>l.tipo==='venta-propia').every(l=>l.entregadoA==='Ana'&&!l.cuentaVendedora)),'independent recipient');
    await page.click('#ajustesMercado summary');
