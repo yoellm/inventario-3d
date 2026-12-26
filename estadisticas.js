@@ -578,6 +578,14 @@ function getNetosEnPeriodo(desde, hasta){
   };
 }
 
+const colores = { parte: '#008060', cobrado: '#3267c8', unidades: '#7951bc' };
+
+function estiloSerie(color) {
+  return { borderColor: color, backgroundColor: color, pointBackgroundColor: color,
+    pointBorderColor: '#ffffff', pointBorderWidth: 1, pointRadius: 3.5,
+    pointHoverRadius: 6, borderRadius: 4 };
+}
+
 function dibujarChart(canvasId, type, labels, data, label, kind){
   if (!window.Chart) return;
   const ctx = document.getElementById(canvasId);
@@ -588,7 +596,9 @@ function dibujarChart(canvasId, type, labels, data, label, kind){
     type,
     data: {
       labels,
-      datasets: [{ label, data, borderWidth: 2, fill: false, tension: 0.25 }]
+      datasets: [{ label, data,
+        ...estiloSerie(kind === 'ventas' ? colores.unidades : colores.parte),
+        borderWidth: 2.5, fill: false, tension: 0.25 }]
     },
     options: {
       responsive: true,
@@ -720,11 +730,13 @@ function dibujarChartMeses(resumenMeses){
         {
           label: 'Total cobrado €',
           data: dataLaura,
+          ...estiloSerie(colores.cobrado),
           borderWidth: 1
         },
         {
           label: 'Para Yoel €',
           data: datayoel,
+          ...estiloSerie(colores.parte),
           borderWidth: 1
         }
       ]
@@ -753,6 +765,7 @@ function dibujarChartBeneficioMeses(resumenMeses){
       datasets: [{
         label: 'Para Yoel antes de gastos €',
         data: dataBeneficio,
+        ...estiloSerie(colores.parte),
         borderWidth: 2,
         fill: false,
         tension: 0.25
