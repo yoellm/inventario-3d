@@ -162,10 +162,14 @@ function estadisticas(logs, productos, gastos, periodo) {
 }
 function favoritos(user) {
   const key = 'favoritos:'+user.uid;
-  const set = new Set(JSON.parse(localStorage.getItem(key)||'[]'));
+  let set = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '[]');
+    if (Array.isArray(saved)) set = new Set(saved);
+  } catch { /* La venta sigue disponible sin almacenamiento local. */ }
   return { has:id=>set.has(id), toggle(id){
     if(set.has(id)) set.delete(id); else set.add(id);
-    localStorage.setItem(key,JSON.stringify([...set]));
+    try { localStorage.setItem(key,JSON.stringify([...set])); } catch { /* Solo en esta pestaña. */ }
   }};
 }
 return {historial,resumen,ymd,money,lista,objetivo,estadisticas,favoritos,dentroPeriodo,expandirGasto};

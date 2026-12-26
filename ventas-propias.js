@@ -1,4 +1,12 @@
 (async function () {
+  // Una pestaña con el HTML anterior puede recibir ya el nuevo script.
+  if (!document.getElementById('crearMercado')) {
+    const url = new URL(location.href);
+    if (url.searchParams.get('v') === '53') throw new Error('Versión de Mis ventas incompatible');
+    url.searchParams.set('v','53');
+    location.replace(url.href);
+    return;
+  }
   const [firebaseApp, firebaseDatabase, firebaseAuth] = await window.INVENTARIO_BOOT.loadFirebase();
   const { initializeApp } = firebaseApp;
   const { getDatabase, ref, onValue, push, update, runTransaction } = firebaseDatabase;
@@ -447,7 +455,7 @@
       const seller = sale.vendedoraPagada ? (sale.entregadoA || 'Entregado sin nombre') : 'Por entregar';
       if (parteVendedora(sale)>0) g.sellers.set(seller,(g.sellers.get(seller)||0)+parteVendedora(sale));
     }
-    for (const cost of Object.values(costes)) bySale.get(cost.ventaMercadoId)?.costs.push(cost);
+    for (const cost of Object.values(costes)) bySale.get(cost?.ventaMercadoId)?.costs.push(cost);
     const select = $('costSession'), previous = select.value;
     select.replaceChildren();
     const history = $('marketHistory');
@@ -816,15 +824,24 @@
     });
     onValue(ref(db,'gastos'), snapshot => {costes=snapshot.val() || {}; compararMercados();});
     onValue(logsRef, snapshot => {
-      const datos = snapshot.val() || {};
-      ventas = Object.entries(datos)
-        .filter(([, log]) => log?.tipo === 'venta-propia')
-        .map(([id, log]) => ({ id, ...(log || {}) }))
-        .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
-      sincronizarMercados(datos);
-      $('ventasPropiasApp').classList.remove('hidden');
-      $('ventasPropiasStatus').classList.add('hidden');
+      try {
+        const datos = snapshot.val() || {};
+        ventas = Object.entries(datos)
+          .filter(([, log]) => log?.tipo === 'venta-propia')
+          .map(([id, log]) => ({ id, ...(log || {}) }))
+          .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+        sincronizarMercados(datos);
+        $('ventasPropiasApp').classList.remove('hidden');
+        $('ventasPropiasStatus').classList.add('hidden');
+        $('reintentarVentas').hidden = true;
+      } catch (error) {
+        console.error('Error al recuperar mercados',error);
+        $('ventasPropiasStatus').className='page-status error';
+        $('ventasPropiasStatus').textContent='No se pudo mostrar el saldo del mercado. Vuelve a cargar los datos.';
+        $('reintentarVentas').hidden = false;
+      }
     }, () => {
+      $('reintentarVentas').hidden = false;
       $('ventasPropiasStatus').className='page-status error';
       $('ventasPropiasStatus').textContent='No se pudieron cargar los mercados. Comprueba tu conexión y tu cuenta de administrador.';
     });

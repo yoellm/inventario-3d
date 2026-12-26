@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'mundo-azul-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v52`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v53`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -37,7 +37,7 @@ const APP_SHELL = [
   './estadisticas.js',
   './stock.js',
   './novedades.js',
-  './ventas-propias.js',
+  './ventas-propias.js?v=53',
   './catalogo.js',
   './pwa-register.js',
   './firebase-config.js',
@@ -68,7 +68,8 @@ self.addEventListener('message', event => {
 async function networkFirst(request, fallbackUrl = '') {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request);
+    const marketAsset = /[/]ventas-propias[.](html|js)$/.test(new URL(request.url).pathname);
+    const response = await fetch(request, marketAsset ? {cache:'no-cache'} : {});
     if (response.ok) cache.put(request, response.clone());
     return response;
   } catch (error) {
