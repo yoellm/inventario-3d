@@ -10,7 +10,7 @@ async page=>{
    tab.on('pageerror',err=>errors.push(err.message));
    tab.setDefaultTimeout(4000);
    await tab.route('**/pwa-register.js',r=>r.fulfill({body:''}));
-   await tab.route('**/app-bootstrap.js',r=>r.fulfill({contentType:'application/javascript',body:
+   await tab.route('**/app-bootstrap.js*',r=>r.fulfill({contentType:'application/javascript',body:
     (second?mock.replace('test-admin','second').replace('yoelmejias@outlook.es','irelandmorcillo@gmail.com').replace('counter = 0','counter = 100'):mock)
     .replace('window.__testDB = db;', "Object.assign(db,JSON.parse(sessionStorage.getItem('mockDB')||'{}'));counter+=Object.keys(db.logs).length;window.__testDB=db;")}));
    await tab.goto(base+'ventas-propias.html');

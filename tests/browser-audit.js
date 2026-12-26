@@ -5,8 +5,8 @@ async (page) => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.unroute('**/app-bootstrap.js');
-  await page.route('**/app-bootstrap.js', r => r.fulfill({ contentType: 'application/javascript', body: mock }));
+  await page.unroute('**/app-bootstrap.js*');
+  await page.route('**/app-bootstrap.js*', r => r.fulfill({ contentType: 'application/javascript', body: mock }));
   await page.route('**/pwa-register.js', r => r.fulfill({ contentType: 'application/javascript', body: '' }));
   await page.addInitScript(() => sessionStorage.setItem('inventario_ip', '127.0.0.1'));
   await page.setViewportSize({ width: 390, height: 844 });

@@ -46,6 +46,7 @@
       const retrySales = document.getElementById('reintentarVentas');
       retrySales.onclick = () => {
         const url = new URL(location.href);
+        url.searchParams.set('v','54');
         url.searchParams.set('recargar', Date.now());
         location.replace(url.href);
       };
@@ -176,10 +177,10 @@
     </div>
     <div class="market-dialog-actions"><button type="button" id="marketConfirmCancel" class="material-outlined">Cancelar</button><button type="button" id="marketConfirmAccept">Confirmar</button></div></dialog>
   <div id="ventasPropiasToast" class="operations-toast" role="status"></div>
-  <script src="firebase-config.js" defer></script>
-  <script src="app-bootstrap.js" defer></script>
-  <script src="negocio.js?v=53" defer></script>
-<script src="ventas-propias.js?v=53" defer></script>
+  <script src="firebase-config.js?v=54" defer></script>
+  <script src="app-bootstrap.js?v=54" defer></script>
+  <script src="negocio.js?v=54" defer></script>
+<script src="ventas-propias.js?v=54" defer></script>
   <script src="pwa-register.js" defer></script>
 </body>
 </html>

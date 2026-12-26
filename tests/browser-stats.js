@@ -5,9 +5,9 @@ async page => {
  page.on('pageerror', e => errors.push(e.message));
  await page.route('https://**', route => route.fulfill({contentType:'application/javascript',body:''}));
  await page.route('**/pwa-register.js', route => route.fulfill({body:''}));
- await page.unroute('**/app-bootstrap.js');
+ await page.unroute('**/app-bootstrap.js*');
  let seller = false;
- await page.route('**/app-bootstrap.js', route => route.fulfill({contentType:'application/javascript',body:seller ? mock.replace('yoelmejias@outlook.es','djsubixj@gmail.com') : mock}));
+ await page.route('**/app-bootstrap.js*', route => route.fulfill({contentType:'application/javascript',body:seller ? mock.replace('yoelmejias@outlook.es','djsubixj@gmail.com') : mock}));
  const results = [];
  for(const width of [390,1440]) {
   await page.setViewportSize({width,height:850});

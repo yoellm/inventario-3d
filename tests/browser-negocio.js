@@ -3,7 +3,7 @@ async page=>{
  const mock=await (await fetch(base+'tests/firebase-market-mock.js')).text();
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/app-bootstrap.js',r=>r.fulfill({contentType:'application/javascript',body:mock}));
+ await page.route('**/app-bootstrap.js*',r=>r.fulfill({contentType:'application/javascript',body:mock}));
  await page.route('**/pwa-register.js',r=>r.fulfill({body:''}));
  const check=(v,msg)=>{if(!v)throw Error(msg+JSON.stringify(errors))};
  const shot=async label=>{

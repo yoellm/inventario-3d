@@ -1,13 +1,26 @@
-(async function () {
+(function () {
+  let paso = 'pantalla';
+  function fallo(error) {
+    console.error('Mis ventas · '+paso, error);
+    const status = document.getElementById('ventasPropiasStatus');
+    const code = String(error?.code || error?.name || 'Error').slice(0,60);
+    status.className = 'page-status error';
+    status.textContent = 'Mis ventas no pudo iniciar · '+paso+' ('+code+') · v54';
+    const retry = document.getElementById('reintentarVentas');
+    if (retry) retry.hidden = false;
+  }
+  async function iniciar() {
   // Una pestaña con el HTML anterior puede recibir ya el nuevo script.
   if (!document.getElementById('crearMercado')) {
     const url = new URL(location.href);
-    if (url.searchParams.get('v') === '53') throw new Error('Versión de Mis ventas incompatible');
-    url.searchParams.set('v','53');
+    if (url.searchParams.get('v') === '54') throw new Error('Versión de Mis ventas incompatible');
+    url.searchParams.set('v','54');
     location.replace(url.href);
     return;
   }
-  const [firebaseApp, firebaseDatabase, firebaseAuth] = await window.INVENTARIO_BOOT.loadFirebase();
+  paso = 'módulos de Firebase';
+  const [firebaseApp, firebaseDatabase, firebaseAuth] = await window.INVENTARIO_BOOT.loadFirebase('ventas');
+  paso = 'configuración';
   const { initializeApp } = firebaseApp;
   const { getDatabase, ref, onValue, push, update, runTransaction } = firebaseDatabase;
   const { getAuth, onAuthStateChanged } = firebaseAuth;
@@ -15,7 +28,9 @@
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
+  paso = 'autenticación';
   const auth = getAuth(app);
+  paso = 'controles de la pantalla';
   const productosRef = ref(db, 'productos');
   const logsRef = ref(db, 'logs');
 
@@ -862,7 +877,15 @@
   actualizarTotal();
   actualizarModoVentaPropia();
 
+  paso = 'comprobación de sesión';
   onAuthStateChanged(auth, user => {
+    try {
+      prepararSesion(user);
+    } catch (error) { fallo(error); }
+  }, fallo);
+
+  function prepararSesion(user) {
+    paso = 'preferencias de usuario';
     const status = document.getElementById('ventasPropiasStatus');
     if (!user || !ADMIN_EMAILS.includes(user.email || '')) {
       document.body.classList.remove('auth-nav-visible');
@@ -882,6 +905,9 @@
     document.body.classList.add('es-admin');
     document.body.classList.add('auth-nav-visible');
     status.textContent='Recuperando mercados y saldos…';
+    paso = 'lectura de mercados';
     startListeners();
-  });
-})().catch(window.INVENTARIO_BOOT.showBootError);
+  }
+  }
+  iniciar().catch(fallo);
+})();

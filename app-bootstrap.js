@@ -11,7 +11,17 @@
   ]);
   const USER_PAGES = new Set(['stock.html', 'novedades.html', 'estadisticas.html']);
 
-  function loadFirebase() {
+  // Mis ventas solo necesita Auth y Realtime Database. Mantener el mismo
+  // nombre de app y configuración permite recuperar la sesión existente.
+  function loadFirebase(page) {
+    if (page === 'ventas') {
+      return import('./vendor/ventas-sdk-12.12.1.js')
+        .then(sdk => [sdk, sdk, sdk])
+        .catch(error => {
+          console.warn('Firebase local no disponible, usando CDN', error);
+          return loadFirebase();
+        });
+    }
     if (!firebasePromise) {
       firebasePromise = Promise.all([
         import('https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js'),
