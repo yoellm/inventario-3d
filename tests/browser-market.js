@@ -2,7 +2,8 @@
 // HTTP server on 127.0.0.1:8765. All Firebase calls use an isolated in-memory fixture.
 async (page) => {
   const base = 'http://127.0.0.1:8765';
-  const mock = await (await fetch(`${base}/tests/firebase-market-mock.js`)).text();
+  const mock = (await (await fetch(`${base}/tests/firebase-market-mock.js`)).text())
+    .replace('window.__testDB = db;', "Object.assign(db,JSON.parse(sessionStorage.getItem('mockMarket')||'{}'));counter+=Object.keys(db.logs).length;window.__testDB=db;");
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -15,13 +16,17 @@ async (page) => {
   check(await page.locator('.product-choice').count() === 2, 'Only stocked products should appear');
   await page.locator('#buscarProductoVentaPropia').fill('azul dragon');
   check(await page.locator('.product-choice').count() === 1, 'Search must ignore accents and word order');
-  await page.locator('#ventaPropiaMercado').fill('Navidad');
-  await page.locator('#mercadoReparto').selectOption('vendedora');
+  await page.selectOption('#abiertosMercado','nuevo');
+  await page.fill('#nombreNuevo','Navidad');
+  await page.selectOption('#repartoNuevo','vendedora');
+  await page.click('#guardarNuevo');
+  await page.evaluate(()=>sessionStorage.setItem('mockMarket',JSON.stringify(__testDB)));
   await page.goto(`${base}/index.html`);
   await page.locator('#tabla tr').first().waitFor();
   await page.goto(`${base}/ventas-propias.html`);
   await page.locator('.product-choice').first().waitFor();
-  check(await page.locator('#ventaPropiaMercado').inputValue() === 'Navidad', 'Market name must survive navigation');
+  await page.evaluate(()=>sessionStorage.removeItem('mockMarket'));
+  check(await page.locator('#abiertosMercado').inputValue() === 'm:navidad', 'Market name must survive navigation');
   check(await page.locator('#mercadoReparto').inputValue() === 'vendedora', 'Sharing mode must survive navigation');
   await page.locator('#buscarProductoVentaPropia').fill('azul dragon');
   await page.locator('.product-choice').click();
@@ -29,21 +34,21 @@ async (page) => {
   check((await page.locator('#ventaPropiaRepartoResumen').innerText()).includes('10,00'), 'Preview should show own share');
   await page.locator('#guardarVentaPropiaBtn').click();
   await page.locator('#ventaMercadoDialog').waitFor({ state: 'hidden' });
-  const first = await page.evaluate(() => Object.values(__testDB.logs)[0]);
+  const first = await page.evaluate(() => Object.values(__testDB.logs).find(l=>l.tipo==='venta-propia'));
   check(first.totalVentaPropia === 10 && first.totalCobrado === 16 && first.totalVendedora === 6, 'Saved shares must be 10 / 6 from 16');
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 10, 'Sale should subtract stock');
   await page.evaluate(() => { __testDB.productos.dragon.yoel = 6; __testNotify(); });
-  check(await page.evaluate(() => Object.values(__testDB.logs)[0].totalVentaPropia) === 10, 'Old sales must retain original prices');
+  check(await page.evaluate(() => Object.values(__testDB.logs).find(l=>l.tipo==='venta-propia').totalVentaPropia) === 10, 'Old sales must retain original prices');
   check(await page.locator('.market-sold').innerText()==='Vendidas 2','multi-unit count');
   await page.check('#soloVendidosMercado');
   await page.evaluate(()=>{__testDB.productos.dragon.stock=0; __testNotify();});
   check(await page.locator('.product-choice').isDisabled(),'Sold out item remains visible');
   await page.evaluate(()=>{__testDB.productos.dragon.stock=10; __testNotify();});
   await page.check('#mercadoSoloStock');
-  await page.locator('#ventaPropiaMercado').fill('otro');
+  await page.selectOption('#abiertosMercado','');
   check(await page.locator('.market-sold').innerText()==='Vendidas 0','market isolation');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('0,00'), 'Market filter should filter totals');
-  await page.locator('#ventaPropiaMercado').fill('navidad');
+  await page.selectOption('#abiertosMercado','m:navidad');
   await page.locator('#cerrarMercado').click();
   await page.locator('#marketConfirmAccept').click();
   check((await page.locator('#ventasPropiasPendiente').innerText()).startsWith('0,00'), 'Payment should clear pending share');
@@ -53,7 +58,7 @@ async (page) => {
   check((await page.locator('#resumenCierre').innerText()).includes('10,00'), 'Closed share remains visible');
   await page.getByRole('button', { name: 'Corregir', exact: true }).click();
   await page.locator('#marketConfirmAccept').click();
-  await page.waitForFunction(() => Object.values(__testDB.logs)[0].anulada);
+  await page.waitForFunction(() => Object.values(__testDB.logs).find(l=>l.tipo==='venta-propia').anulada);
   check(await page.evaluate(() => __testDB.productos.dragon.stock) === 12, 'Correction should restore stock');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('0,00'), 'Correction should remove shares from totals');
 
@@ -89,7 +94,7 @@ async (page) => {
   await page.locator('#cerrarMercado').click();
   await page.locator('#marketConfirmAccept').click();
   check(await page.locator('#cerrarMercado').isDisabled(), 'Mixed market must close once');
-  await page.locator('#ventaPropiaMercado').fill('Navidad 2');
+  await page.selectOption('#abiertosMercado','m:navidad 2');
   check((await page.locator('#ventasPropiasIngresos').innerText()).startsWith('8,00'), 'Keep similar market open');
   await page.evaluate(() => { delete __testDB.logs.other; __testNotify(); });
   const sales = await page.evaluate(() => __testDB.logs);

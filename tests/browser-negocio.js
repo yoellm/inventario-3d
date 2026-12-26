@@ -20,7 +20,9 @@ async page=>{
  await page.locator('.market-item .biz-star').first().click({timeout:3000});
  await page.check('#favMarket');
  check(await page.locator('.product-choice').count()===1,'Favorites');
- await page.fill('#ventaPropiaMercado','Feria');
+ await page.selectOption('#abiertosMercado','nuevo');
+ await page.fill('#nombreNuevo','Feria');
+ await page.click('#guardarNuevo');
  await page.selectOption('#mercadoReparto','vendedora');
  await page.click('.product-choice');
  await page.fill('#ventaPropiaCantidad','2');

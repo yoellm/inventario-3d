@@ -52,17 +52,22 @@
 
       <section id="mercadoProductos" class="card operations-content-card market-inventory">
         <div class="market-context direct-sale-form">
-          <label class="span-2"><span>Mercados abiertos · compartidos entre administradores</span>
+          <label><span>Mercado</span>
             <select id="abiertosMercado" disabled><option>Cargando mercados…</option></select>
           </label>
-          <label><span>Mercado o evento</span><input id="ventaPropiaMercado" list="mercadosDisponibles" autocomplete="off" maxlength="100" placeholder="Ej. Mercado de Navidad"></label>
           <label><span>Cómo vas a vender</span><select id="mercadoReparto"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
         </div>
-        <div class="market-tools shared-market">
-          <button type="button" class="material-outlined" id="compartirMercado" disabled>Abrir y compartir</button>
-          <span id="estadoMercado" role="status">Consultando ventas…</span>
-        </div>
-        <datalist id="mercadosDisponibles"></datalist>
+        <dialog id="nuevoMercado" class="market-dialog market-confirm" aria-labelledby="nuevoMercadoTitulo">
+          <form id="crearMercado">
+            <h2 id="nuevoMercadoTitulo">Crear mercado</h2>
+            <div class="direct-sale-form">
+              <label class="span-2"><span>Nombre del mercado</span><input id="nombreNuevo" maxlength="100" required autofocus autocomplete="off" placeholder="Ej. Mercado de Navidad"></label>
+              <label class="span-2"><span>Cómo vais a vender</span><select id="repartoNuevo"><option value="solo">Solo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
+            </div>
+            <p id="avisoNuevo" role="status">Los dos administradores podréis seleccionarlo al crearlo.</p>
+            <div class="market-dialog-actions"><button type="button" class="material-outlined" id="cancelarNuevo">Cancelar</button><button id="guardarNuevo">Crear mercado</button></div>
+          </form>
+        </dialog>
         <h2 id="tituloMercado">Mercado actual</h2>
         <section id="mercadoResumen" aria-labelledby="tituloMercado" aria-live="polite">
           <div><span>Para ti</span><strong id="ventasPropiasIngresos"></strong></div>

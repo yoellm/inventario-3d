@@ -89,7 +89,7 @@
   }
 
   function seleccionarMercado(info) {
-    $('ventaPropiaMercado').value = String(info.nombre || '').slice(0,100);
+    nombreActivo = String(info.nombre || '').trim().slice(0,100);
     $('mercadoReparto').value = info.reparto === 'vendedora' ? 'vendedora' : 'solo';
     $('costSession').value = '';
     $('periodoMercado').value = '';
@@ -120,9 +120,21 @@
     const previo = abiertos.get(key);
     abiertos = next;
     const select = $('abiertosMercado');
-    select.replaceChildren(new Option('Nuevo mercado o venta suelta',''),
-      ...Array.from(abiertos,([id,m])=>new Option((m.nombre || 'Sin mercado')+' · '+m.ventas+(m.ventas===1?' venta':' ventas'),'m:'+id)));
-    select.disabled = false;
+    select.replaceChildren(new Option('Sin mercado · venta suelta',''),new Option('＋ Crear mercado','nuevo'));
+    const anteriores = new Map();
+    for (const sale of ventas) {
+      const id = clave(sale.mercado);
+      if (id && !abiertos.has(id)) anteriores.set(id,sale.mercado);
+    }
+    const group = (label, options) => {
+      if (!options.length) return;
+      const section = document.createElement('optgroup');
+      section.label = label;
+      section.append(...options);
+      select.append(section);
+    };
+    group('Abiertos',Array.from(abiertos,([id,m])=>id ? new Option(m.nombre+' · '+m.ventas+(m.ventas===1?' venta':' ventas'),'m:'+id) : null).filter(Boolean));
+    group('Anteriores · ver cierres o volver a vender',Array.from(anteriores,([id,name])=>new Option(name,'m:'+id)));
     if (!cargado) {
       cargado = true;
       restaurarSeleccion();
@@ -132,43 +144,108 @@
         if ($('ventaMercadoDialog').open) $('ventaMercadoDialog').close();
         toast('El mercado ya no tiene ventas abiertas. Revisa el saldo antes de continuar.');
       }
-      if (actual && actual.apertura && actual.apertura !== previo?.apertura && !$('ventaMercadoDialog').open) {
-        seleccionarMercado(actual);
+      if (actual && (actual.apertura !== previo?.apertura || actual.reparto !== previo?.reparto)) {
+        $('mercadoReparto').value = actual.reparto === 'vendedora' ? 'vendedora':'solo';
+        guardarContextoMercado();
+        renderProductos();
       }
       renderVentas();
     }
   }
 
   function estadoCompartido() {
-    const key = clave(mercado());
-    const active = abiertos.get(key);
-    $('abiertosMercado').value = active ? 'm:'+key : '';
-    $('compartirMercado').disabled = !cargado || guardandoMercado || !key;
-    $('compartirMercado').textContent = active ? 'Compartir reparto' : 'Abrir y compartir';
-    $('estadoMercado').textContent = active ? 'Compartido · Los dos administradores pueden vender aquí.' :
-      abiertos.size ? 'Selecciona un mercado abierto arriba o escribe un nombre nuevo.' :
-      'Comparte el mercado ahora o se abrirá con la primera venta.';
+    const select = $('abiertosMercado');
+    const value = nombreActivo ? 'm:'+clave(nombreActivo) : '';
+    if (value && !Array.from(select.options).some(o=>o.value===value)) {
+      select.add(new Option(nombreActivo,value));
+    }
+    select.value = value;
+    select.disabled = $('mercadoReparto').disabled = guardandoMercado || !cargado;
   }
 
   $('abiertosMercado').onchange = e => {
-    seleccionarMercado(e.target.value ? abiertos.get(e.target.value.slice(2)) : {});
-    if (!e.target.value) $('ventaPropiaMercado').focus();
+    const {value,selectedOptions} = e.target;
+    if (value === 'nuevo') {
+      estadoCompartido();
+      $('nombreNuevo').value = '';
+      $('repartoNuevo').value = 'solo';
+      $('avisoNuevo').textContent = 'Los dos administradores podréis seleccionarlo al crearlo.';
+      $('nuevoMercado').showModal();
+      return;
+    }
+    const info = abiertos.get(value.slice(2));
+    seleccionarMercado(info || {nombre:value ? selectedOptions[0].text : ''});
+    $('ajustesMercado').open = !!value && !info;
+    if ($('ajustesMercado').open && $('periodoMercado').options.length>1) {
+      $('periodoMercado').selectedIndex=1;
+      renderVentas();
+    }
   };
-  $('compartirMercado').onclick = async () => {
-    if (!navigator.onLine) return toast('Necesitas conexión para compartir el mercado.','error');
-    const config = contexto();
-    if (!config.nombre || guardandoMercado) return;
+
+  function apertura(nombre,reparto) {
+    return {tipo:'mercado-abierto',mercado:nombre,productoNombre:nombre,
+      timestamp:Date.now(),usuario:currentUser.email,reparto,detalles:'Apertura de mercado'};
+  }
+
+  $('cancelarNuevo').onclick = () => $('nuevoMercado').close();
+  $('nuevoMercado').oncancel = event => { if (guardandoMercado) event.preventDefault(); };
+  $('crearMercado').onsubmit = async event => {
+    event.preventDefault();
+    if (guardandoMercado) return;
+    const nombre = $('nombreNuevo').value.trim();
+    const reparto = $('repartoNuevo').value;
+    if (!nombre) return $('avisoNuevo').textContent='Escribe un nombre.';
+    const active = abiertos.get(clave(nombre));
+    if (active) {
+      $('nuevoMercado').close();
+      seleccionarMercado(active);
+      return toast('Ya estaba abierto. Se ha seleccionado el mercado existente.');
+    }
+    if (!navigator.onLine) return $('avisoNuevo').textContent='Necesitas conexión para crear el mercado.';
+    guardandoMercado = $('guardarNuevo').disabled = $('cancelarNuevo').disabled = true;
+    try {
+      await update(ref(db), {['logs/'+push(logsRef).key]:apertura(nombre,reparto)});
+      $('nuevoMercado').close();
+      seleccionarMercado(abiertos.get(clave(nombre)) || {nombre,reparto});
+      $('ajustesMercado').open = false;
+    } catch { $('avisoNuevo').textContent='No se pudo crear el mercado. Inténtalo de nuevo.'; }
+    finally {
+      guardandoMercado = $('guardarNuevo').disabled = $('cancelarNuevo').disabled = false;
+      estadoCompartido();
+    }
+  };
+
+  $('mercadoReparto').onchange = async () => {
+    const {nombre,reparto} = contexto();
+    const active = abiertos.get(clave(nombre));
+    if (!active || !nombre) {
+      guardarContextoMercado();
+      renderProductos();
+      return;
+    }
     guardandoMercado = true;
     estadoCompartido();
     try {
-      const item = {tipo:'mercado-abierto',mercado:config.nombre,productoNombre:config.nombre,
-        timestamp:Date.now(),usuario:currentUser.email,reparto:config.reparto,
-        detalles:'Mercado compartido · '+(config.reparto==='solo'?'Solo':'Con vendedora')};
-      await update(ref(db), {['logs/'+push(logsRef).key]:item});
+      if (!navigator.onLine) throw new Error();
+      if (active.apertura) {
+        const result = await runTransaction(ref(db,'logs/'+active.apertura), item => {
+          if (!item || item.cierreMercado || item.tipo !== 'mercado-abierto') return;
+          return {...item,reparto,actualizadoPor:currentUser.email,actualizadoEn:Date.now()};
+        },{applyLocally:false});
+        if (!result.committed) throw new Error();
+      } else {
+        await update(ref(db), {['logs/'+push(logsRef).key]:apertura(nombre,reparto)});
+      }
+      toast('Reparto actualizado para las próximas ventas.');
+    } catch {
+      $('mercadoReparto').value = abiertos.get(clave(nombre))?.reparto || active.reparto || 'solo';
+      toast('No se pudo guardar el reparto. Revisa la conexión y el mercado.','error');
+    } finally {
+      guardandoMercado = false;
+      estadoCompartido();
       guardarContextoMercado();
-      toast('Mercado disponible en los dos móviles.');
-    } catch { toast('No se pudo compartir el mercado.','error'); }
-    finally {guardandoMercado=false;estadoCompartido();}
+      renderProductos();
+    }
   };
 
   function normalizar(value = '') {
@@ -346,7 +423,8 @@
     actualizarProductoSeleccionado();
   }
 
-  const mercado = () => $('ventaPropiaMercado').value.trim();
+  let nombreActivo = '';
+  const mercado = () => nombreActivo;
   const clave = nombre => String(nombre || '').trim().toLocaleLowerCase('es');
   const abiertas = sale => !sale.anulada && !sale.cierreMercado && !sale.vendedoraPagada;
   const delMercado = sale => clave(sale.mercado) === clave(mercado());
@@ -743,7 +821,6 @@
         .filter(([, log]) => log?.tipo === 'venta-propia')
         .map(([id, log]) => ({ id, ...(log || {}) }))
         .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
-      $('mercadosDisponibles').replaceChildren(...Array.from(new Set(ventas.map(s => s.mercado).filter(Boolean)), name => new Option(name, name)));
       sincronizarMercados(datos);
       $('ventasPropiasApp').classList.remove('hidden');
       $('ventasPropiasStatus').classList.add('hidden');
@@ -762,14 +839,6 @@
       renderProductos();
     };
   }
-  $('mercadoReparto').addEventListener('change', () => { guardarContextoMercado(); renderProductos(); });
-  $('ventaPropiaMercado').addEventListener('input', () => {
-    const active = abiertos.get(clave(mercado()));
-    if (active) {
-      $('mercadoReparto').value = active.reparto === 'vendedora' ? 'vendedora':'solo';
-      renderProductos();
-    }
-    guardarContextoMercado(); $('costSession').value=''; $('periodoMercado').value = ''; renderVentas(); });
   $('ventaPropiaBase').addEventListener('input', actualizarTotal);
   $('ventaPropiaReparto').addEventListener('change', actualizarTotal);
   $('ventaPropiaFecha').value = localYmd();
