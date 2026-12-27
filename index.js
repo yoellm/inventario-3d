@@ -1599,7 +1599,7 @@ window.eliminarUnaVenta = async (id) => {
         {
           precioyoel: Number(p.yoel || 0),
           precioLaura: Number(p.laura || 0),
-          totalyoel: Number(p.yoel || 0),
+          costeFabricacion: p.costeFabricacion ?? null, totalyoel: Number(p.yoel || 0),
           totalLaura: Number(p.laura || 0),
           motivoEliminacion
         }
@@ -2563,7 +2563,7 @@ window.venderReserva = async (id) => {
         {
           precioyoel: Number(actualizado.yoel || 0),
           precioLaura: Number(actualizado.laura || 0),
-          totalyoel: Number(actualizado.yoel || 0) * cantidad,
+          costeFabricacion: actualizado.costeFabricacion ?? null, totalyoel: Number(actualizado.yoel || 0) * cantidad,
           totalLaura: Number(actualizado.laura || 0) * cantidad
         }
       );
@@ -2614,7 +2614,7 @@ window.vender = async (id, cant) => {
     {
       precioyoel: Number(p.yoel || 0),
       precioLaura: Number(p.laura || 0),
-      totalyoel: Number(p.yoel || 0) * cant,
+      costeFabricacion: p.costeFabricacion ?? null, totalyoel: Number(p.yoel || 0) * cant,
       totalLaura: Number(p.laura || 0) * cant
     }
   );
@@ -2734,6 +2734,7 @@ console.log('Prueba guardado...')
       nombre,
       stock: Math.max(0, Number(document.getElementById('stock').value) || 0),
       proximo: Math.max(0, Number(document.getElementById('proximo').value) || 0),
+      costeFabricacion: document.getElementById('costeFabricacion').value === '' ? null : Number(document.getElementById('costeFabricacion').value),
       yoel: Math.max(0, Number(document.getElementById('yoel').value) || 0),
       laura: Math.max(0, Number(document.getElementById('laura').value) || 0),
       porEncargo: document.getElementById('porEncargo').checked,
@@ -2822,6 +2823,7 @@ window.editar = (id) => {
   document.getElementById('nombre').value = p.nombre || '';
   document.getElementById('stock').value = p.stock || 0;
   document.getElementById('proximo').value = p.proximo || 0;
+  document.getElementById('costeFabricacion').value = p.costeFabricacion ?? '';
   document.getElementById('yoel').value = p.yoel || 0;
   document.getElementById('laura').value = p.laura || 0;
   document.getElementById('porEncargo').checked = p.porEncargo === true;
@@ -3519,6 +3521,7 @@ function limpiarFormulario(cerrarModal = true) {
   document.getElementById('nombre').value = '';
   document.getElementById('stock').value = '';
   document.getElementById('proximo').value = '';
+  document.getElementById('costeFabricacion').value = '';
   document.getElementById('yoel').value = '';
   document.getElementById('laura').value = '';
   document.getElementById('porEncargo').checked = false;

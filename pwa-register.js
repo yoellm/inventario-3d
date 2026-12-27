@@ -123,7 +123,17 @@
     showNotice('Mundo Azul ya está instalada.', { kind: 'online' });
   });
 
-  window.addEventListener('offline', () => showNotice('Sin conexión. Las operaciones quedan bloqueadas hasta recuperar internet.', { kind: 'offline', persistent: true }));
+  function sinRed() {
+    if(location.pathname.endsWith('/ventas-propias.html')) {
+      showNotice('Sin red. Las nuevas ventas se guardarán en este dispositivo hasta que se sincronicen.',{kind:'offline'});
+      return;
+    }
+    showNotice('Sin conexión. Para vender necesitas una sesión de administrador guardada.',{
+      kind:'offline',persistent:true,actionLabel:'Mis ventas',
+      onAction:()=>location.assign('ventas-propias.html?v=56')
+    });
+  }
+  window.addEventListener('offline',sinRed);
   window.addEventListener('online', () => showNotice('Conexión recuperada.', { kind: 'online' }));
 
   if (!supportedProtocol || !('serviceWorker' in navigator)) return;
@@ -131,7 +141,7 @@
   window.addEventListener('load', async () => {
     injectStyles();
     if (ios && !standalone) showInstallButton();
-    if (!navigator.onLine) showNotice('Sin conexión. Las operaciones quedan bloqueadas hasta recuperar internet.', { kind: 'offline', persistent: true });
+    if (!navigator.onLine) sinRed();
 
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });

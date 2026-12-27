@@ -287,7 +287,7 @@ function tipoClase(tipo){
 
     function cantidadRectificadaDeVenta(log) {
       const enlazadas = todosLogs
-        .filter(item => item.tipo === 'eliminacion-venta' && item.ventaOriginalId === log?.key)
+        .filter(item => ['eliminacion-venta','eliminacion-venta-propia'].includes(item.tipo) && item.ventaOriginalId === log?.key)
         .reduce((total, item) => total + Number(item.cantidad || 0), 0);
       return Math.max(Number(log?.cantidadRectificada || 0), enlazadas);
     }
@@ -491,7 +491,7 @@ if (['usuario-conectado','consulta-producto','venta','venta-desde-reserva','rese
           timestamp: timestampHistorico,
           fecha: new Date(timestampHistorico).toLocaleString('es-ES'),
           tipo: 'eliminacion-venta',
-          ventaOriginalId: logId,
+          ventaOriginalId: logId, costeFabricacion: log.costeFabricacion ?? null,
           productoId: productoIdActual,
           productoIdOriginal: log.productoId || '',
           productoNombre: log.productoNombre || productoActual.nombre || 'Producto',

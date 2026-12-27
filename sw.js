@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'mundo-azul-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v55`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v56`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ const APP_SHELL = [
   './operations-modern.css',
   './theme-dark.css',
   './market-mobile.css',
-  './market-mobile.css?v=55',
+  './market-mobile.css?v=56',
   './catalogo.css',
   './index.js',
   './gastos.js',
@@ -38,7 +38,8 @@ const APP_SHELL = [
   './estadisticas.js',
   './stock.js',
   './novedades.js',
-  './ventas-propias.js?v=55',
+  './ventas-propias.js?v=56',
+  './tpv.js?v=56',
   './vendor/ventas-sdk-12.12.1.js',
   './catalogo.js',
   './pwa-register.js',

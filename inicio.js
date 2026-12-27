@@ -17,7 +17,7 @@
     $('pendiente').textContent=money(Object.values(productos).reduce((sum,p)=>sum+Number(p.vyoel||0),0));
     const events=Object.values(logs).sort((a,b)=>b.timestamp-a.timestamp);
     $('entregar').textContent=money(events.filter(l=>l.tipo==='venta-propia'&&!l.anulada&&!l.vendedoraPagada)
-      .reduce((sum,l)=>sum+Number(l.totalVendedora||0),0));
+      .reduce((sum,l)=>sum+Number(l.restante?.totalVendedora ?? l.totalVendedora ?? 0),0));
     const items={fabricar:[],reponer:[],bajo:[],inactivos:[]};
     for(const [id,p] of Object.entries(productos)){
       const stock=Number(p.stock||0), next=Number(p.proximo||0);

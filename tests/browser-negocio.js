@@ -28,7 +28,7 @@ async page=>{
  await page.fill('#ventaPropiaCantidad','2');
  await page.selectOption('#ventaPropiaMetodo','bizum');
  await page.click('#guardarVentaPropiaBtn');
- await page.click('.biz-market summary');
+ await page.click('.biz-market:has(#costForm) summary');
  await page.fill('#costLabel','Gasolina');
  await page.fill('#costValue','4');
  await page.click('#costForm button');

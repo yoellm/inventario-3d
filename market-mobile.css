@@ -164,3 +164,30 @@ body:has(.market-dialog[open]) { overflow: hidden; }
 .market-item:has(.sale-correct) { grid-template-rows:1fr auto; gap:5px; }
 #opcionesVenta { display:grid; gap:10px; }
 #opcionesVenta button.sale-correct { text-align:left; padding:14px; }
+
+#mercadoProductos, #ventaPropiaInventarioPicker { overflow:visible; }
+#mercadoProductos .product-picker-head {position:sticky;top:48px;z-index:6;background:var(--md-surface,#fff);gap:8px;flex-direction:row;align-items:center;flex-wrap:wrap;padding:9px 0}
+#mercadoProductos .product-picker-head input {min-width:0;flex:1 1 165px}
+.bar-cart {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#conexionBreve {font-weight:600;font-size:12px}
+#redTPV {font-size:13px;font-weight:600;color:#146143;padding:8px 0}
+#redTPV.warn,#pendientesTPV,#avisoCesta {color:#92400e;overflow-wrap:anywhere}
+#pendientesTPV>div {padding:10px;background:#fff2db;border-radius:10px;margin-bottom:8px}
+.market-item {align-content:start;grid-template-rows:1fr auto}
+.market-item:has(.sale-correct) {grid-template-rows:1fr auto auto}
+.tpv-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.direct-sales-page .tpv-actions button {min-width:0;min-height:44px;flex:1 1 92px;padding:6px;font-size:13px}
+.direct-sales-page .tpv-actions button:last-child {color:#503280!important;background:#ede5fa!important}
+#cesta.biz {margin:auto;box-sizing:border-box;align-self:auto}
+#cesta #lineas>div {display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:10px;padding-block:12px;border-bottom:1px solid #ddd6e5}
+#lineas strong,#totalCesta,#detalleCesta {grid-column:1/-1;flex-basis:100%}
+#totalCesta {font-size:22px;margin-top:12px}
+#pagar {width:100%}
+#horas>div {display:grid;grid-template-columns:50px 1fr auto;gap:10px;align-items:center;font-size:13px}
+#horas progress {min-width:0;margin:6px 0}
+#cajaPanel,#arqueo,#parcial {overflow-wrap:anywhere}
+#cajaPanel input[type=number],#cesta input,#arqueo input,#parcial input {width:100%}
+#campoSimple[hidden],#campoRecibido[hidden],#parcial[hidden],#arqueo[hidden] {display:none!important}
+#costForm input[type=checkbox] {width:22px;height:22px;min-height:22px}
+#marketConfirmText,#ventaPropiaRepartoResumen {overflow-wrap:anywhere}
+@media(max-width:520px){.bar-cart {width:100%;justify-content:space-between}#mercadoProductos .product-picker-head {top:44px}}

@@ -1,6 +1,7 @@
 (function () {
   const campos = {
     nombre: ['Nombre', 'texto'], stock: ['Stock', 'numero'], proximo: ['Próximo stock', 'numero'],
+    costeFabricacion: ['Coste de fabricación', 'dinero'],
     yoel: ['Importe para Yoel', 'dinero'], laura: ['Precio de venta', 'dinero'],
     porEncargo: ['Disponible por encargo', 'booleano'], ocultoIndex: ['Oculto del inventario', 'booleano'],
     imagen: ['Fotografía', 'imagen'], reservados: ['Reservados', 'numero'], vendidos: ['Vendidos', 'numero'],

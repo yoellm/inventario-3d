@@ -74,6 +74,8 @@ function historial(logs, productos, desde = '', hasta = ''){
       : log.totalyoel ?? log.totalBea ?? base * cantidad);
     const cobrado = Number(directa ? log.totalCobrado ?? propio : log.totalLaura ?? precio * cantidad);
     const row = porProducto[id] ??= { nombre: log.productoNombre, vendidos: 0, yoelTotal: 0, lauraTotal: 0 };
+    if(log.costeFabricacion==null) row.faltaCoste=true;
+    else row.coste=(row.coste||0)+signo*cantidad*Number(log.costeFabricacion);
     row.vendidos += signo * cantidad;
     row.yoelTotal += signo * propio;
     row.lauraTotal += signo * cobrado;
@@ -134,6 +136,12 @@ function estadisticas(logs, productos, gastos, periodo) {
   const top = Object.entries(periodo.porProducto).filter(([,p])=>p.yoelTotal>0)
     .sort((a,b)=>b[1].yoelTotal-a[1].yoelTotal).slice(0,10);
   lista('rentables',top.map(([id,p])=>[productos[id]?.nombre || (id ? p.nombre : 'Encargos sin ficha'),money(p.yoelTotal)]));
+  if ($('margenPeriodo')) {
+    const rows=Object.entries(periodo.porProducto).filter(([,p])=>p.vendidos>0);
+    const margin=p=>p.yoelTotal-(p.coste||0);
+    rows.sort((a,b)=>Number(!!a[1].faltaCoste)-Number(!!b[1].faltaCoste)||margin(b[1])-margin(a[1]));
+    lista('margenPeriodo',rows.map(([id,p])=>[productos[id]?.nombre||p.nombre||'Encargo',p.faltaCoste?'Falta coste':money(margin(p))]));
+  }
   const now = new Date(), year=now.getFullYear(), month=now.getMonth();
   function balance(m,day) {
     const end = new Date(year,m+1,0);

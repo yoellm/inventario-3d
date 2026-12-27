@@ -1,0 +1,75 @@
+async page=>{
+ const base='http://127.0.0.1:8765/';
+ const mock=await (await fetch(base+'tests/firebase-market-mock.js')).text();
+ await page.route('**/app-bootstrap.js*',r=>r.fulfill({contentType:'application/javascript',body:mock}));
+ await page.route('**/pwa-register.js',r=>r.fulfill({body:''}));
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const check=(v,msg)=>{if(!v)throw Error(msg+' '+errors.join())};
+ const shot=async label=>{for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:900});
+   await page.waitForTimeout(140);
+   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+width);
+   if(width!==320)await page.screenshot({path:'C:/Users/yoelm/Desktop/inventario-3d-main/tests/'+label+width+'.png'});
+ }};
+ page.setDefaultTimeout(4500);
+ try {
+ await page.goto(base+'ventas-propias.html');
+ await page.evaluate(()=>{localStorage.removeItem('tpv:test-admin:pendientes');localStorage.removeItem('favoritos:test-admin');});
+ await page.reload();
+ await page.selectOption('#abiertosMercado','nuevo');
+ await page.fill('#nombreNuevo','Mercadillo');
+ await page.selectOption('#repartoNuevo','vendedora');
+ await page.click('#guardarNuevo');
+ await page.click('#cajaPanel summary');
+ await page.fill('#fondo','50');await page.fill('#meta','24');await page.click('#cajaForm button');
+ await page.evaluate(()=>{__testDB.productos.dragon.costeFabricacion=2;__testNotify()});
+ await page.locator('.tpv-actions button:last-child').nth(0).click();
+ await page.locator('.tpv-actions button:last-child').nth(1).click();
+ await page.click('#verCesta');
+ await page.locator('#lineas input').first().fill('2');
+ await page.locator('#lineas input').nth(1).fill('1');
+ await page.fill('#rebaja','0.50');
+ await page.fill('#recibido','20');
+ check((await page.innerText('#detalleCesta')).includes('2,00'),'change');
+ await shot('carrito');
+ await page.evaluate(()=>{__testFailUpdate=true;});
+ await page.click('#pagar');
+ check(await page.evaluate(()=>__testDB.productos.dragon.stock===12&&__testDB.productos.llavero.stock===8),'rollback');
+ await page.click('#pagar');
+ check((await page.innerText('#ventasPropiasCobrado')).includes('18,00'),'gross');
+ check((await page.innerText('#ventasPropiasIngresos')).includes('12,00'),'own');
+ check((await page.innerText('#desglose')).includes('68,00'),'cash');
+ check((await page.innerText('#margenes')).includes('6,00'),'profit');
+ await page.locator('#desglose').scrollIntoViewIfNeeded();
+ await shot('caja');
+ await page.locator('.market-item .sale-correct').first().click();
+ await page.fill('#devolver','1');
+ await page.click('#marketConfirmAccept');
+ check(await page.innerText('#ventasPropiasUnidades')==='2','partial');
+ check(await page.evaluate(()=>__testDB.productos.dragon.stock===11),'stock');
+ check((await page.innerText('#ventasPropiasIngresos')).includes('7,00'),'partial own');
+ await page.evaluate(()=>{__testDB['.info'].connected=false;__testNotify()});
+ await page.locator('.tpv-actions button:first-child').first().click();
+ await page.click('#marketConfirmAccept');
+ check((await page.innerText('#redTPV')).includes('pendientes'),'offline queue');
+ await page.evaluate(()=>{__testDB.productos.dragon.stock=0;__testDB['.info'].connected=true;__testNotify()});
+ await page.waitForFunction(()=>document.querySelector('#pendientesTPV').textContent.includes('insuficiente'));
+ await page.evaluate(()=>{__testDB.productos.dragon.stock=1;__testNotify()});
+ await page.click('#pendientesTPV button');
+ await page.waitForFunction(()=>document.querySelector('#ventasPropiasUnidades').textContent==='3');
+ check(await page.evaluate(()=>__testDB.productos.dragon.stock===0),'resync');
+ await page.click('#cerrarMercado');
+ await page.fill('#contado','70');
+ await shot('arqueo');
+ await page.click('#marketConfirmAccept');
+ check(await page.innerText('#ventasPropiasUnidades')==='0','closed');
+ check(await page.evaluate(()=>Object.values(__testDB.logs).some(l=>l.arqueo?.contado===70&&l.arqueo.diferencia!==0)),'count');
+ const audit = await page.evaluate(()=>{
+   const h=Negocio.historial(__testDB.logs,__testDB.productos);
+   return [Object.values(h.ventasPorDia).reduce((a,b)=>a+b,0),Object.values(h.ingresosPorDia).reduce((a,b)=>a+b,0),Object.values(h.cobrosPorDia).reduce((a,b)=>a+b,0)];
+ });
+ check(audit[0]===3&&audit[1]===12&&Math.abs(audit[2]-18.69)<.001,'financial totals '+audit);
+ check(!errors.length,'errors');return 'OK';
+ }finally{page.setDefaultTimeout(30000)}
+}

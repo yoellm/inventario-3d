@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Mundo Azul">
   <link rel="stylesheet" href="theme-dark.css">
   <link rel="stylesheet" href="operations-modern.css">
-  <link rel="stylesheet" href="market-mobile.css?v=55">
+  <link rel="stylesheet" href="market-mobile.css?v=56">
   <link rel="stylesheet" href="negocio.css">
 </head>
 <body class="secondary-page operations-page direct-sales-page">
@@ -46,7 +46,7 @@
       const retrySales = document.getElementById('reintentarVentas');
       retrySales.onclick = () => {
         const url = new URL(location.href);
-        url.searchParams.set('v','54');
+        url.searchParams.set('v','56');
         url.searchParams.set('recargar', Date.now());
         location.replace(url.href);
       };
@@ -83,6 +83,8 @@
             <div class="market-dialog-actions"><button type="button" class="material-outlined" id="cancelarNuevo">Cancelar</button><button id="guardarNuevo">Crear mercado</button></div>
           </form>
         </dialog>
+        <div id="redTPV" role="status"></div>
+        <div id="pendientesTPV"></div>
         <h2 id="tituloMercado">Mercado actual</h2>
         <section id="mercadoResumen" aria-labelledby="tituloMercado" aria-live="polite">
           <div><span>Para ti</span><strong id="ventasPropiasIngresos"></strong></div>
@@ -90,6 +92,20 @@
           <div><span>Total cobrado</span><strong id="ventasPropiasCobrado"></strong></div>
           <div><span>Unidades</span><strong id="ventasPropiasUnidades"></strong></div>
         </section>
+        <details class="biz biz-market" id="cajaPanel"><summary>Caja, objetivo y rendimiento</summary>
+          <form id="cajaForm">
+            <label>Fondo inicial (€)<input id="fondo" type="number" min="0" step=".01" inputmode="decimal"></label>
+            <label>Objetivo para ti (€)<input id="meta" type="number" min="0" step=".01" inputmode="decimal"></label>
+            <button>Guardar</button>
+          </form>
+          <p>Objetivo sobre tu parte menos los gastos registrados del mercado.</p>
+          <strong id="avanceFeria"></strong><progress id="barraFeria" max="1" hidden></progress>
+          <div class="biz-list" id="desglose"></div>
+          <h3>Ventas por hora</h3><div id="horas"></div>
+          <h3>Margen por producto</h3><p>Tu parte menos el coste de fabricación guardado en cada venta. No se descuenta otra vez en Finanzas.</p>
+          <div class="biz-list" id="margenes"></div>
+          <h3>Quién ha vendido</h3><div id="personas" class="biz-list"></div>
+        </details>
         <button type="button" id="ultimaVenta" class="sale-correct" hidden></button>
         <dialog id="elegirVenta" class="market-dialog" aria-labelledby="elegirTitulo">
           <div class="market-dialog-head"><h2 id="elegirTitulo">¿Qué venta quieres corregir?</h2><button type="button" aria-label="Cerrar" onclick="this.closest('dialog').close()">×</button></div>
@@ -115,6 +131,7 @@
             <label>Concepto<input id="costLabel" required maxlength="80" placeholder="Puesto, gasolina, comida…" list="tiposCoste"></label>
             <datalist id="tiposCoste"><option>Puesto</option><option>Gasolina</option><option>Comida</option></datalist>
             <label>Importe (€)<input id="costValue" required type="number" min=".01" step=".01" inputmode="decimal"></label>
+            <label><input id="deCaja" type="checkbox"> Pagado de la caja</label>
             <label>Fecha<input id="costDate" required type="date"></label>
             <button type="submit">Guardar gasto</button>
           </form>
@@ -126,16 +143,26 @@
             <div id="ventaPropiaInventarioPicker" class="product-picker span-2">
               <input id="ventaPropiaProducto" type="hidden" value="">
               <div class="product-picker-head">
-                <div>
-                  <h3>Productos para vender</h3>
-                  <p>Consulta el precio y pulsa para registrar una venta.</p>
-                </div>
+                <div class="bar-cart"><button id="verCesta" type="button">Carrito · 0</button><small id="conexionBreve"></small></div>
                 <input id="buscarProductoVentaPropia" type="search" placeholder="Buscar nombre o código…" autocomplete="off" aria-label="Buscar productos para vender">
               </div>
               <div id="ventaPropiaProductosGrid" class="product-picker-grid" aria-live="polite"></div>
               <div id="ventaPropiaProductosEmpty" class="product-picker-empty hidden">No hay productos que coincidan con la búsqueda.</div>
             </div>
       </section>
+      <dialog id="cesta" class="market-dialog biz" aria-labelledby="cestaTitulo">
+        <div class="market-dialog-head"><h2 id="cestaTitulo">Carrito</h2><button type="button" id="seguir" aria-label="Seguir comprando">×</button></div>
+        <div id="lineas"></div>
+        <form id="cobrarCesta">
+          <label>Descuento adicional (€)<input type="number" id="rebaja" min="0" step=".01" inputmode="decimal" placeholder="0"></label>
+          <label>Forma de cobro<select id="pagoCesta"></select></label>
+          <label id="campoRecibido">Recibido (€)<input id="recibido" type="number" min="0" step=".01" inputmode="decimal" placeholder="Importe exacto"></label>
+          <strong id="totalCesta" aria-live="polite"></strong>
+          <small id="detalleCesta"></small>
+          <button id="pagar">Registrar compra</button>
+        </form>
+        <p id="avisoCesta" role="alert"></p>
+      </dialog>
       <dialog id="ventaMercadoDialog" class="market-dialog" aria-labelledby="ventaMercadoTitle">
         <div class="market-dialog-head"><h2 id="ventaMercadoTitle">Registrar venta</h2><button type="button" onclick="cerrarVentaMercado()" aria-label="Cerrar venta">×</button></div>
           <div class="direct-sale-form">
@@ -149,6 +176,7 @@
             <div id="ventaPropiaStockInfo" class="product-stock-hint span-2">Selecciona un producto para consultar el stock.</div>
             <label><span>Cantidad *</span><input id="ventaPropiaCantidad" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
             <label><span>Precio de venta por unidad *</span><input id="ventaPropiaPrecio" type="number" min="0" step="0.01" placeholder="0,00" inputmode="decimal"><small>Es el precio que paga el cliente. Puedes cambiarlo para esta venta.</small></label>
+            <label><span>Descuento total (€)</span><input id="rebajaSimple" type="number" step=".01" min="0" placeholder="0" inputmode="decimal"></label>
             <label><span>Reparto de esta venta</span><select id="ventaPropiaReparto"><option value="solo">Vendo yo · todo para mí</option><option value="vendedora">Con vendedora · repartir</option></select></label>
             <label id="ventaPropiaBaseField" class="hidden"><span>Importe para ti por unidad *</span><input id="ventaPropiaBase" type="number" min="0" step="0.01" inputmode="decimal"><small>La vendedora recibe la diferencia con el precio de venta.</small></label>
             <label><span>Fecha *</span><input id="ventaPropiaFecha" type="date"></label>
@@ -161,6 +189,7 @@
                 <option value="otro">Otro</option>
               </select>
             </label>
+            <label id="campoSimple"><span>Efectivo recibido (€)</span><input id="recibidoSimple" type="number" min="0" step=".01" inputmode="decimal" placeholder="Importe exacto"></label>
             <label class="span-2"><span>Notas</span><input id="ventaPropiaNotas" maxlength="180" placeholder="Cliente, feria o cualquier detalle opcional"></label>
           </div>
 
@@ -175,6 +204,8 @@
   </main>
 
   <dialog id="marketConfirmDialog" class="market-dialog market-confirm" aria-labelledby="marketConfirmTitle"><h2 id="marketConfirmTitle">Confirmar operación</h2><p id="marketConfirmText"></p>
+    <div id="parcial" class="biz" hidden><label>Unidades que quieres anular<input type="number" id="devolver" min="1" step="1"></label><p id="importeDevolver"></p></div>
+    <div id="arqueo" class="biz" hidden><label>Efectivo contado antes del reparto (€)<input type="number" id="contado" min="0" step=".01" inputmode="decimal" placeholder="Sin contar"></label><p id="diferenciaCaja"></p></div>
     <div id="entregaMercado" hidden>
       <label for="recibeMercado">¿Quién recibe el dinero? (opcional)</label>
       <input id="recibeMercado" type="text" maxlength="80" autocomplete="off" placeholder="Nombre o apodo">
@@ -185,7 +216,8 @@
   <script src="firebase-config.js?v=54" defer></script>
   <script src="app-bootstrap.js?v=54" defer></script>
   <script src="negocio.js?v=54" defer></script>
-<script src="ventas-propias.js?v=55" defer></script>
+<script src="tpv.js?v=56" defer></script>
+  <script src="ventas-propias.js?v=56" defer></script>
   <script src="pwa-register.js" defer></script>
 </body>
 </html>

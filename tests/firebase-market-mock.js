@@ -6,7 +6,7 @@
     llavero: { nombre: 'Llavero corazón personalizado', stock: 8, yoel: 2, laura: 3.5, proximo: 0, reservados: 0, vendidos: 0 },
     sinstock: { nombre: 'Figura sin existencias', stock: 0, yoel: 4, laura: 6, reservados: 0, vendidos: 0 }
   };
-  const db = { productos: copy(products), productos_publicos: copy(products), logs: {}, liquidaciones: {}, gastos: {} };
+  const db = { '.info': {connected:true}, productos: copy(products), productos_publicos: copy(products), logs: {}, liquidaciones: {}, gastos: {} };
   const watchers = [];
   const locks = new Map();
   const getAt = path => path.split('/').filter(Boolean).reduce((obj, key) => obj?.[key], db);

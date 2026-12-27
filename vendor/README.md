@@ -4,7 +4,7 @@ Para reproducir el archivo instala firebase@12.12.1 y esbuild@0.25.12 en un dire
 
 ```js
 export { initializeApp } from 'firebase/app';
-export { getDatabase, ref, onValue, push, update, runTransaction } from 'firebase/database';
+export { getDatabase, get, ref, onValue, push, update, runTransaction } from 'firebase/database';
 export { getAuth, onAuthStateChanged } from 'firebase/auth';
 ```
 
